@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.pytest_cache/
+storage/*.db
+storage/payment_screenshots/*
+storage/reports/*
+!storage/**/.gitkeep
+node_modules/
+.DS_Store

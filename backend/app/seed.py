@@ -1,0 +1,232 @@
+"""Demo data relative to today, so dashboards always look alive.
+
+    python -m app.seed            # creates tables if needed and seeds
+    python -m app.seed --reset    # drops everything first
+
+Logins (password: password123):
+    admin@demo.in      platform admin
+    society@demo.in    community admin (Prestige Lakeside)
+    rahul@demo.in      coach – Rahul Football Academy (monthly fee)
+    priya@demo.in      coach – Priya Dance Studio (12-class package)
+    meera@demo.in      coach – Meera Swim School (package + levels)
+    ananya@demo.in     parent of Aarav and Diya
+    vikram@demo.in     parent of Kabir
+"""
+
+import argparse
+from datetime import date, datetime, time, timedelta, timezone
+
+from sqlalchemy.orm import Session
+
+from app.core.security import hash_password
+from app.database import Base, SessionLocal, engine
+from app.models import (
+    Activity, Announcement, Attendance, Batch, Child, ClassSession, CoachCommunity, CoachProfile, Community, Counter,
+    CommunityMember, Enrollment, Facility, FeePlan, Invoice, ParentChild, Payment, PaymentAllocation,
+    ProgressLevel, StudentProgress, User, UserRole,
+)
+from app.models.enums import (
+    AttendanceStatus, CoachApproval, FeePlanType, PaymentStatus, Role, SessionStatus, VerificationStatus,
+)
+
+PW = "password123"
+_PW_HASH: str | None = None
+
+
+def _user(db, email, name, *roles, community=None, phone=None):
+    global _PW_HASH
+    _PW_HASH = _PW_HASH or hash_password(PW)
+    u = User(email=email, full_name=name, password_hash=_PW_HASH, phone=phone)
+    u.roles = [UserRole(role=r, community_id=community.id if r == Role.COMMUNITY_ADMIN else None) for r in roles]
+    db.add(u)
+    db.flush()
+    if community:
+        db.add(CommunityMember(community_id=community.id, user_id=u.id))
+    return u
+
+
+def _coach(db, user, name, community, payee_names, vpa, bg=VerificationStatus.NOT_STARTED):
+    c = CoachProfile(user_id=user.id, display_name=name, upi_payee_names=",".join(payee_names), upi_vpa=vpa,
+                     approval_status=CoachApproval.APPROVED, experience_years=6,
+                     identity_verification=VerificationStatus.VERIFIED,
+                     qualification_verification=VerificationStatus.VERIFIED, background_check=bg)
+    c.communities = [CoachCommunity(community_id=community.id, approval_status=CoachApproval.APPROVED)]
+    db.add(c)
+    db.flush()
+    return c
+
+
+def seed(db: Session, today: date | None = None) -> dict:
+    today = today or date.today()
+    now = datetime.now(timezone.utc)
+    community = Community(name="Prestige Lakeside", city="Bengaluru", pincode="560066")
+    db.add(community)
+    db.flush()
+    db.add_all([Facility(community_id=community.id, name=n) for n in ("Swimming pool", "Football turf", "Multipurpose hall")])
+
+    _user(db, "admin@demo.in", "Platform Admin", Role.PLATFORM_ADMIN)
+    _user(db, "society@demo.in", "Society Office", Role.COMMUNITY_ADMIN, Role.PARENT, community=community)
+    rahul_u = _user(db, "rahul@demo.in", "Rahul Menon", Role.COACH, community=community, phone="9800000001")
+    priya_u = _user(db, "priya@demo.in", "Priya Nair", Role.COACH, community=community, phone="9800000002")
+    meera_u = _user(db, "meera@demo.in", "Meera Rao", Role.COACH, community=community, phone="9800000003")
+    ananya = _user(db, "ananya@demo.in", "Ananya Sharma", Role.PARENT, community=community, phone="9800000010")
+    vikram = _user(db, "vikram@demo.in", "Vikram Iyer", Role.PARENT, community=community, phone="9800000011")
+
+    football, dance, swimming = (Activity(name="Football"), Activity(name="Dance", category="arts"),
+                                 Activity(name="Swimming"))
+    db.add_all([football, dance, swimming])
+    db.flush()
+
+    rahul = _coach(db, rahul_u, "Rahul Football Academy", community, ["Rahul Football Academy", "Rahul Menon"],
+                   "rahulfootball@okaxis", bg=VerificationStatus.VERIFIED)
+    priya = _coach(db, priya_u, "Priya Dance Studio", community, ["Priya Nair", "Priya Dance Studio"], "priyanair@ybl")
+    meera = _coach(db, meera_u, "Meera Swim School", community, ["Meera Rao", "Meera Swim School"], "meeraswim@oksbi")
+
+    fb_plan = FeePlan(coach_id=rahul.id, name="Monthly", plan_type=FeePlanType.MONTHLY, amount_paise=200000)
+    dn_plan = FeePlan(coach_id=priya.id, name="12-class pack", plan_type=FeePlanType.PACKAGE, amount_paise=240000,
+                      classes_included=12, validity_days=60)
+    sw_plan = FeePlan(coach_id=meera.id, name="10-class pack", plan_type=FeePlanType.PACKAGE, amount_paise=250000,
+                      classes_included=10, validity_days=45)
+    db.add_all([fb_plan, dn_plan, sw_plan])
+    db.flush()
+
+    fb = Batch(coach_id=rahul.id, community_id=community.id, activity_id=football.id, default_fee_plan_id=fb_plan.id,
+               name="Football juniors (6-9)", min_age=6, max_age=9, capacity=16, days_of_week=[0, 2, 4],
+               start_time=time(17, 0), end_time=time(18, 0), venue="Football turf")
+    dn = Batch(coach_id=priya.id, community_id=community.id, activity_id=dance.id, default_fee_plan_id=dn_plan.id,
+               name="Bollywood dance kids", min_age=5, max_age=10, capacity=12, days_of_week=[1, 3],
+               start_time=time(18, 0), end_time=time(19, 0), venue="Multipurpose hall")
+    sw = Batch(coach_id=meera.id, community_id=community.id, activity_id=swimming.id, default_fee_plan_id=sw_plan.id,
+               name="Swimming beginners", min_age=5, max_age=12, capacity=8, days_of_week=[5, 6],
+               start_time=time(7, 0), end_time=time(8, 0), venue="Swimming pool")
+    db.add_all([fb, dn, sw])
+    db.flush()
+
+    aarav = Child(full_name="Aarav Sharma", date_of_birth=date(today.year - 8, 3, 14), school_grade="3")
+    diya = Child(full_name="Diya Sharma", date_of_birth=date(today.year - 6, 7, 2), school_grade="1")
+    kabir = Child(full_name="Kabir Iyer", date_of_birth=date(today.year - 7, 1, 20), school_grade="2")
+    db.add_all([aarav, diya, kabir])
+    db.flush()
+    db.add_all([ParentChild(parent_id=ananya.id, child_id=aarav.id), ParentChild(parent_id=ananya.id, child_id=diya.id),
+                ParentChild(parent_id=vikram.id, child_id=kabir.id)])
+
+    start = (today.replace(day=1) - timedelta(days=1)).replace(day=1)  # first of last month
+    e_aarav_fb = Enrollment(child_id=aarav.id, batch_id=fb.id, fee_plan_id=fb_plan.id, start_date=start)
+    e_aarav_sw = Enrollment(child_id=aarav.id, batch_id=sw.id, fee_plan_id=sw_plan.id, start_date=start)
+    e_diya_dn = Enrollment(child_id=diya.id, batch_id=dn.id, fee_plan_id=dn_plan.id, start_date=start)
+    e_kabir_fb = Enrollment(child_id=kabir.id, batch_id=fb.id, fee_plan_id=fb_plan.id, start_date=start)
+    db.add_all([e_aarav_fb, e_aarav_sw, e_diya_dn, e_kabir_fb])
+    db.flush()
+
+    # Sessions from `start` to three weeks ahead; attendance for the past.
+    pattern = {e_aarav_fb.id: "PPAPPPPEPP", e_kabir_fb.id: "PAPAAAPPPA", e_aarav_sw.id: "PPPPAPPP",
+               e_diya_dn.id: "PPPPPPAPPP"}
+    enr_by_batch = {fb.id: [e_aarav_fb, e_kabir_fb], sw.id: [e_aarav_sw], dn.id: [e_diya_dn]}
+    counters = {k: 0 for k in pattern}
+    coach_user = {fb.id: rahul_u.id, dn.id: priya_u.id, sw.id: meera_u.id}
+    cancelled_one = False
+    d = start
+    while d <= today + timedelta(days=21):
+        for b in (fb, dn, sw):
+            if d.weekday() not in b.days_of_week:
+                continue
+            s = ClassSession(batch_id=b.id, session_date=d, start_time=b.start_time, end_time=b.end_time)
+            db.add(s)
+            if d < today:
+                if b is fb and not cancelled_one and d >= today.replace(day=1):
+                    s.status, s.cancellation_reason, cancelled_one = SessionStatus.CANCELLED, "Rain – turf waterlogged", True
+                    continue
+                s.status = SessionStatus.CONDUCTED
+                db.flush()
+                for e in enr_by_batch[b.id]:
+                    p = pattern[e.id]
+                    code = p[counters[e.id] % len(p)]
+                    counters[e.id] += 1
+                    st = {"P": AttendanceStatus.PRESENT, "A": AttendanceStatus.ABSENT, "E": AttendanceStatus.EXCUSED}[code]
+                    db.add(Attendance(session_id=s.id, enrollment_id=e.id, status=st, marked_by=coach_user[b.id], marked_at=now))
+        d += timedelta(days=1)
+    db.flush()
+
+    # Billing: last month's football fee paid, this month's pending; packages.
+    last_m, this_m = start, today.replace(day=1)
+    n = iter(range(1, 100))
+
+    def inv(enr, coach, user, desc, amount, due, classes=None, ps=None, pe=None):
+        i = Invoice(number=f"INV-{today.year}-{next(n):06d}", enrollment_id=enr.id, child_id=enr.child_id,
+                    coach_id=coach.id, fee_plan_id=enr.fee_plan_id, description=desc, amount_paise=amount,
+                    classes_included=classes, due_date=due, issued_by=user.id, period_start=ps, period_end=pe)
+        db.add(i)
+        db.flush()
+        return i
+
+    nxt_m = (this_m + timedelta(days=32)).replace(day=1)
+    i1 = inv(e_aarav_fb, rahul, rahul_u, f"{last_m:%B %Y} fee", 200000, last_m + timedelta(days=4), ps=last_m,
+             pe=this_m - timedelta(days=1))
+    inv(e_aarav_fb, rahul, rahul_u, f"{this_m:%B %Y} fee", 200000, this_m + timedelta(days=14), ps=this_m,
+        pe=nxt_m - timedelta(days=1))
+    i3 = inv(e_kabir_fb, rahul, rahul_u, f"{last_m:%B %Y} fee", 200000, last_m + timedelta(days=4), ps=last_m,
+             pe=this_m - timedelta(days=1))
+    inv(e_kabir_fb, rahul, rahul_u, f"{this_m:%B %Y} fee", 200000, this_m + timedelta(days=4), ps=this_m,
+        pe=nxt_m - timedelta(days=1))
+    i5 = inv(e_diya_dn, priya, priya_u, "12-class dance pack", 240000, start + timedelta(days=3), classes=12)
+    i6 = inv(e_aarav_sw, meera, meera_u, "10-class swim pack", 250000, start + timedelta(days=3), classes=10)
+    inv(e_aarav_sw, meera, meera_u, "10-class swim pack (renewal)", 250000, today + timedelta(days=7), classes=10)
+
+    rc = iter(range(1, 100))
+
+    def pay(coach, payer, amount, ref, on, allocs, status=PaymentStatus.VERIFIED, verifier=None):
+        p = Payment(coach_id=coach.id, payer_id=payer.id, amount_paise=amount, reference=ref, paid_on=on,
+                    status=status, recorded_by=payer.id)
+        if status == PaymentStatus.VERIFIED:
+            p.verified_by, p.verified_at, p.receipt_number = verifier.id, now, f"RCPT-{today.year}-{next(rc):06d}"
+        p.allocations = [PaymentAllocation(invoice_id=i.id, amount_paise=a) for i, a in allocs]
+        db.add(p)
+
+    pay(rahul, ananya, 200000, "434512340001", last_m + timedelta(days=2), [(i1, 200000)], verifier=rahul_u)
+    pay(rahul, vikram, 100000, "434512340002", last_m + timedelta(days=6), [(i3, 100000)], verifier=rahul_u)  # partial
+    pay(priya, ananya, 240000, "434512340003", start + timedelta(days=1), [(i5, 240000)], verifier=priya_u)
+    pay(meera, ananya, 250000, "434512340004", start + timedelta(days=1), [(i6, 250000)], verifier=meera_u)
+
+    # Swimming progress ladder.
+    levels = [ProgressLevel(coach_id=meera.id, activity_id=swimming.id, rank=r, name=nm, skill=sk) for r, nm, sk in [
+        (0, "Beginner", "Water confidence"), (1, "Level 1", "Floating"), (2, "Level 2", "Basic kicking"),
+        (3, "Level 3", "Freestyle basics"), (4, "Level 4", "Advanced strokes")]]
+    db.add_all(levels)
+    db.flush()
+    db.add_all([
+        StudentProgress(enrollment_id=e_aarav_sw.id, level_id=levels[1].id, assessed_on=start + timedelta(days=10),
+                        score=70, skills_achieved=["Floating"], skills_pending=["Kicking"], recorded_by=meera_u.id),
+        StudentProgress(enrollment_id=e_aarav_sw.id, level_id=levels[2].id, assessed_on=today - timedelta(days=3),
+                        score=78, skills_achieved=["Basic kicking"], skills_pending=["Freestyle breathing"],
+                        coach_comment="Confident in deep water now.", next_assessment_on=today + timedelta(days=24),
+                        recorded_by=meera_u.id),
+    ])
+    db.add_all([Counter(name=f"INV-{today.year}", value=next(n) - 1),
+                Counter(name=f"RCPT-{today.year}", value=next(rc) - 1)])
+    db.add(Announcement(coach_id=rahul.id, batch_id=fb.id, title="Inter-apartment friendly on Sunday",
+                        body="Juniors play Brigade Meadows at 8am. Please bring whites.", created_by=rahul_u.id))
+    db.commit()
+    return {"community_id": community.id, "parent_id": ananya.id, "aarav_id": aarav.id, "diya_id": diya.id,
+            "kabir_id": kabir.id, "rahul_coach_id": rahul.id, "football_batch_id": fb.id}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--reset", action="store_true")
+    args = ap.parse_args()
+    import app.models  # noqa: F401
+
+    if args.reset:
+        Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+    with SessionLocal() as db:
+        if db.query(User).first():
+            print("Database already has data; use --reset to start over.")
+            return
+        ids = seed(db)
+    print("Seeded demo data:", ids)
+    print(__doc__.split("Logins")[1])
+
+
+if __name__ == "__main__":
+    main()

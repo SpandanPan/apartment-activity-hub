@@ -1,0 +1,7 @@
+# Optional OCR engines. Install ONE of these.
+# Option A: PaddleOCR (best on app screenshots, heavier)
+# paddleocr>=2.8
+# paddlepaddle>=2.6
+# Option B: Tesseract (light; also needs the system binary: apt install tesseract-ocr / brew install tesseract)
+pytesseract>=0.3.10
+pillow>=10
