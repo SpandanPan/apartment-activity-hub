@@ -9,7 +9,7 @@ Logins (password: password123):
     rahul@demo.in      coach – Rahul Football Academy (monthly fee)
     priya@demo.in      coach – Priya Dance Studio (12-class package)
     meera@demo.in      coach – Meera Swim School (package + levels)
-    ananya@demo.in     parent of Aarav and Diya
+    puneet@demo.in     parent of Aarav and Diya
     vikram@demo.in     parent of Kabir
 """
 
@@ -69,7 +69,7 @@ def seed(db: Session, today: date | None = None) -> dict:
     rahul_u = _user(db, "rahul@demo.in", "Rahul Menon", Role.COACH, community=community, phone="9800000001")
     priya_u = _user(db, "priya@demo.in", "Priya Nair", Role.COACH, community=community, phone="9800000002")
     meera_u = _user(db, "meera@demo.in", "Meera Rao", Role.COACH, community=community, phone="9800000003")
-    ananya = _user(db, "ananya@demo.in", "Ananya Sharma", Role.PARENT, community=community, phone="9800000010")
+    puneet = _user(db, "puneet@demo.in", "Puneet Sharma", Role.PARENT, community=community, phone="9800000010")
     vikram = _user(db, "vikram@demo.in", "Vikram Iyer", Role.PARENT, community=community, phone="9800000011")
 
     football, dance, swimming = (Activity(name="Football"), Activity(name="Dance", category="arts"),
@@ -107,7 +107,7 @@ def seed(db: Session, today: date | None = None) -> dict:
     kabir = Child(full_name="Kabir Iyer", date_of_birth=date(today.year - 7, 1, 20), school_grade="2")
     db.add_all([aarav, diya, kabir])
     db.flush()
-    db.add_all([ParentChild(parent_id=ananya.id, child_id=aarav.id), ParentChild(parent_id=ananya.id, child_id=diya.id),
+    db.add_all([ParentChild(parent_id=puneet.id, child_id=aarav.id), ParentChild(parent_id=puneet.id, child_id=diya.id),
                 ParentChild(parent_id=vikram.id, child_id=kabir.id)])
 
     start = (today.replace(day=1) - timedelta(days=1)).replace(day=1)  # first of last month
@@ -182,10 +182,10 @@ def seed(db: Session, today: date | None = None) -> dict:
         p.allocations = [PaymentAllocation(invoice_id=i.id, amount_paise=a) for i, a in allocs]
         db.add(p)
 
-    pay(rahul, ananya, 200000, "434512340001", last_m + timedelta(days=2), [(i1, 200000)], verifier=rahul_u)
+    pay(rahul, puneet, 200000, "434512340001", last_m + timedelta(days=2), [(i1, 200000)], verifier=rahul_u)
     pay(rahul, vikram, 100000, "434512340002", last_m + timedelta(days=6), [(i3, 100000)], verifier=rahul_u)  # partial
-    pay(priya, ananya, 240000, "434512340003", start + timedelta(days=1), [(i5, 240000)], verifier=priya_u)
-    pay(meera, ananya, 250000, "434512340004", start + timedelta(days=1), [(i6, 250000)], verifier=meera_u)
+    pay(priya, puneet, 240000, "434512340003", start + timedelta(days=1), [(i5, 240000)], verifier=priya_u)
+    pay(meera, puneet, 250000, "434512340004", start + timedelta(days=1), [(i6, 250000)], verifier=meera_u)
 
     # Swimming progress ladder.
     levels = [ProgressLevel(coach_id=meera.id, activity_id=swimming.id, rank=r, name=nm, skill=sk) for r, nm, sk in [
@@ -206,7 +206,7 @@ def seed(db: Session, today: date | None = None) -> dict:
     db.add(Announcement(coach_id=rahul.id, batch_id=fb.id, title="Inter-apartment friendly on Sunday",
                         body="Juniors play Brigade Meadows at 8am. Please bring whites.", created_by=rahul_u.id))
     db.commit()
-    return {"community_id": community.id, "parent_id": ananya.id, "aarav_id": aarav.id, "diya_id": diya.id,
+    return {"community_id": community.id, "parent_id": puneet.id, "aarav_id": aarav.id, "diya_id": diya.id,
             "kabir_id": kabir.id, "rahul_coach_id": rahul.id, "football_batch_id": fb.id}
 
 

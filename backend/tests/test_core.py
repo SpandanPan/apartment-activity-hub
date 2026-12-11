@@ -35,7 +35,7 @@ def test_coach_can_view_enrolled_child_only(client, ids):
 
 def test_family_dashboard(client, parent):
     d = client.get(f"{API}/family/dashboard", headers=parent).json()
-    assert d["greeting_name"] == "Ananya"
+    assert d["greeting_name"] == "Puneet"
     assert {c["name"] for c in d["children"]} == {"Aarav Sharma", "Diya Sharma"}
     assert float(d["totals"]["pending_amount"]) == 4500.0  # Dec football 2000 + swim renewal 2500
     assert d["announcements"][0]["title"].startswith("Inter-apartment")
@@ -55,7 +55,7 @@ def test_cancelled_class_not_deducted_and_notifies(client, ids, coach, parent):
 
 def test_attendance_marking_and_package_consumption(client, ids):
     meera = login(client, "meera@demo.in")
-    parent = login(client, "ananya@demo.in")
+    parent = login(client, "puneet@demo.in")
     dash = client.get(f"{API}/children/{ids['aarav_id']}/dashboard", headers=parent).json()
     swim = next(a for a in dash["activities"] if a["activity"] == "Swimming")
     before = swim["remaining"]
@@ -73,7 +73,7 @@ def test_attendance_marking_and_package_consumption(client, ids):
 
 def test_excused_absence_does_not_consume(client, ids):
     meera = login(client, "meera@demo.in")
-    parent = login(client, "ananya@demo.in")
+    parent = login(client, "puneet@demo.in")
     batch_id = client.get(f"{API}/batches", headers=meera).json()[0]["id"]
     students = client.get(f"{API}/batches/{batch_id}/students", headers=meera).json()
     before = client.get(f"{API}/children/{ids['aarav_id']}/dashboard", headers=parent).json()
@@ -108,7 +108,8 @@ def test_generate_sessions_skips_existing(client, ids, coach):
             "to_date": str(today + timedelta(days=44))}
     first = client.post(f"{API}/classes/generate", headers=coach, json=body).json()
     second = client.post(f"{API}/classes/generate", headers=coach, json=body).json()
-    assert len(first) == 6 and second == []
+    span = [today + timedelta(days=d) for d in range(30, 45)]
+    assert len(first) == sum(1 for d in span if d.weekday() in (0, 2, 4)) and second == []
 
 
 def test_announcement_reaches_parents(client, ids, coach, other_parent):

@@ -23,31 +23,112 @@ classes, attendance, remaining sessions and dues.
 
 Explicitly **not** in this release (per the MVP scope): marketplace, ads, payment gateway, automated UPI verification, real-time chat, GPS, recommendation engine, AI performance scores.
 
-## Run it locally (SQLite, no Docker)
+## Run it locally (step by step)
+
+### 1. Prerequisites
+
+* **Python 3.11 or newer.** Check with `python3 --version`.
+  macOS ships 3.9, which will **not** work. Install a newer one: `brew install python@3.12`
+  (or download from python.org), then use `python3.12` below.
+* **git**
+
+### 2. Get the code
 
 ```bash
-cd backend
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+git clone https://github.com/SpandanPan/apartment-activity-hub.git
+cd apartment-activity-hub/backend
+```
+
+### 3. Create a virtual environment and install
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+python --version                   # must say 3.11+ (3.12 recommended)
 pip install -r requirements.txt
-cp ../.env.example .env                                 # optional
-alembic upgrade head
-python -m app.seed                                      # demo data, relative to today
+```
+
+### 4. Create the database and load demo data
+
+```bash
+alembic upgrade head               # creates the tables (SQLite file in ../storage/)
+python -m app.seed                 # demo data, dated relative to today
+```
+
+Start over any time with `python -m app.seed --reset`.
+
+### 5. Start the server
+
+```bash
 uvicorn app.main:app --reload
 ```
 
-Open http://localhost:8000/docs, click **Authorize**, and log in with a demo account (password `password123`):
+Wait for `Uvicorn running on http://127.0.0.1:8000`, then open:
 
-| Email | Role |
+* **http://localhost:8000/docs** — interactive API (Swagger)
+* http://localhost:8000/health — quick check
+
+The bare address `http://localhost:8000/` shows `{"detail":"Not Found"}`; that's expected, use `/docs`.
+
+### 6. Log in
+
+On `/docs`, click **Authorize** (top right), enter a username and password from the table, leave the
+client fields blank, click **Authorize**, then **Close**.
+
+### Demo logins (sample data only)
+
+| Username | Password | Role |
+|---|---|---|
+| `puneet@demo.in` | `password123` | Parent (Puneet Sharma) of Aarav (football, swimming) and Diya (dance) |
+| `vikram@demo.in` | `password123` | Parent of Kabir (football, part-paid) |
+| `rahul@demo.in` | `password123` | Coach – Rahul Football Academy (monthly fee) |
+| `priya@demo.in` | `password123` | Coach – Priya Dance Studio (12-class pack) |
+| `meera@demo.in` | `password123` | Coach – Meera Swim School (pack + levels) |
+| `society@demo.in` | `password123` | Community admin |
+| `admin@demo.in` | `password123` | Platform admin |
+
+These are demo accounts for a local database. Never reuse them anywhere real.
+
+### 7. Five-minute tour
+
+As **puneet@demo.in** (each endpoint: expand → **Try it out** → **Execute**):
+
+1. `GET /api/v1/family/dashboard` — classes attended, remaining, dues, upcoming classes.
+2. `POST /api/v1/ai/parent/query` with `{"question": "What payments are pending?"}`
+   (also try "How many football classes did Aarav attend this month?").
+3. `POST /api/v1/payments/evidence` — leave `file` empty and paste this into `ocr_text`:
+   ```
+   ₹2,000
+   Paid to
+   Rahul Football Academy
+   Completed
+   12 Dec 2026, 6:42 pm
+   UPI transaction ID
+   434599990777
+   ```
+   The response shows what was extracted, the matched invoice and a payment in status `reported`.
+   Copy `payment.id`.
+
+Then **Authorize → Logout**, log in as **rahul@demo.in**:
+
+4. `POST /api/v1/payments/{payment_id}/verify` with `{"approve": true}` — returns a receipt number.
+5. `POST /api/v1/ai/coach/query` with `{"question": "Which parents haven't paid December fees?"}`.
+6. `GET /api/v1/coaches/me/dashboard`.
+
+Log back in as Puneet and ask "What payments are pending?" again: the December fee is gone.
+
+### Troubleshooting
+
+| Problem | Fix |
 |---|---|
-| `ananya@demo.in` | parent of Aarav (football, swimming) and Diya (dance) |
-| `vikram@demo.in` | parent of Kabir (football, part-paid) |
-| `rahul@demo.in` | coach – Rahul Football Academy (monthly fee) |
-| `priya@demo.in` | coach – Priya Dance Studio (12-class pack) |
-| `meera@demo.in` | coach – Meera Swim School (pack + levels) |
-| `society@demo.in` | community admin |
-| `admin@demo.in` | platform admin |
+| `TypeError: unsupported operand type(s) for \|` | The venv uses Python 3.9. `deactivate; rm -rf .venv` and redo step 3 with `python3.12`. |
+| `{"detail":"Not Found"}` in the browser | Open `/docs`, not the bare address. |
+| `{"detail":"Not authenticated"}` | Log in via **Authorize** on `/docs` first. |
+| Login fails after pulling new changes | Demo users changed; run `python -m app.seed --reset`. |
+| `command not found: uvicorn` | Activate the venv: `source .venv/bin/activate`. |
+| zsh `event not found` | zsh treats `!` specially; quote the argument or avoid `!` in commands. |
 
-Reset demo data any time: `python -m app.seed --reset`.
+Each new terminal needs `source .venv/bin/activate` before running anything.
 
 ### Postgres via Docker
 

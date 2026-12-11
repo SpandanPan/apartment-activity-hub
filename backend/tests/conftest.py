@@ -37,7 +37,7 @@ def login(client, email, password="password123") -> dict:
 
 @pytest.fixture()
 def parent(client):
-    return login(client, "ananya@demo.in")
+    return login(client, "puneet@demo.in")
 
 
 @pytest.fixture()

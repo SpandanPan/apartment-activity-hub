@@ -14,7 +14,7 @@ Completed
 UPI transaction ID
 434599990001
 To: Rahul Football Academy
-From: Ananya Sharma (HDFC Bank)
+From: Puneet Sharma (HDFC Bank)
 Google transaction ID
 CICAgOCx9Kz1Ag
 """
