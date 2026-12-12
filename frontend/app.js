@@ -179,6 +179,7 @@ function logout() {
 }
 
 // ------------------------------------------------------------------ login & sign-up
+const MOON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
 const PERSONAS = {
   parent: [
     ['puneet@demo.in', 'Puneet Sharma', 'Aarav and Diya', '9800000010'],
@@ -201,7 +202,8 @@ const ROLE_INFO = {
 };
 
 const loginHero = (title, sub) => `<div class="login-hero">
-  <div class="row"><div class="brand"><span class="logo">A</span>Activity Hub</div><div style="display:flex;gap:6px;align-items:center">${langPicker()}<button type="button" class="hbtn" aria-label="Switch light or dark" title="Light / dark" onclick="setTheme(THEME === 'dark' ? 'light' : 'dark')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button><a class="hbtn" href="#/help" aria-label="Help" title="Help &amp; FAQ" style="font:700 18px var(--head);text-decoration:none">?</a></div></div>
+  <div class="row"><div class="brand"><span class="logo">A</span>Activity Hub</div><div class="hero-actions"><button type="button" class="hbtn" aria-label="Switch light or dark" title="Light / dark" onclick="setTheme(THEME === 'dark' ? 'light' : 'dark')">${MOON}</button><a class="hbtn" href="#/help" aria-label="Help" title="Help &amp; FAQ" style="font:700 18px var(--head);text-decoration:none">?</a></div></div>
+  <div>${langPicker()}</div>
   <div><h1>${title}</h1></div><p>${sub}</p></div>`;
 
 function renderLogin(role = S.loginRole) {
@@ -383,9 +385,9 @@ const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good mor
 function header(sub, title, opts = {}) {
   const back = opts.back ? `<a href="${opts.back}" class="hbtn" aria-label="Back" style="margin-left:-8px">${icon('back', 22)}</a>` : '';
   return `<div class="top band">
-    <div style="display:flex;gap:4px;align-items:flex-start;min-width:0">${back}<div style="min-width:0">${opts.society ? `<button class="society" id="socBtn" aria-label="Change society">${icon('pin', 15)}${esc(sub)}${icon('down', 14)}</button>` : `<div class="sub">${sub}</div>`}<h1>${title}</h1>${opts.extra || ''}</div></div>
-    <div style="display:flex;gap:8px"><a class="hbtn" href="#/help" aria-label="Help" title="Help &amp; FAQ" style="font:700 18px var(--head)">?</a>${S.me ? `<a class="hbtn" href="#/settings" aria-label="Settings" title="Settings">${GEAR}</a>` : ''}${S.me && S.mode !== 'admin' ? `<a class="hbtn avatar-btn" href="#/profile" aria-label="Profile" title="Profile">${initials(S.me && S.me.full_name)}</a>` : ''}
-    ${S.me ? `<button class="hbtn" id="logoutBtn" aria-label="Sign out" title="Sign out">${icon('out', 20)}</button>` : ''}</div>
+    <div class="htitle">${back}<div style="min-width:0">${opts.society ? `<button class="society" id="socBtn" aria-label="Change society">${icon('pin', 15)}${esc(sub)}${icon('down', 14)}</button>` : `<div class="sub">${sub}</div>`}<h1>${title}</h1>${opts.extra || ''}</div></div>
+    <div class="hacts"><a class="hbtn" href="#/help" aria-label="Help" title="Help &amp; FAQ" style="font:700 18px var(--head)">?</a>${S.me ? `<a class="hbtn" href="#/settings" aria-label="Settings" title="Settings">${GEAR}</a>` : ''}${S.me && S.mode !== 'admin' ? `<a class="hbtn avatar-btn" href="#/profile" aria-label="Profile" title="Profile">${initials(S.me && S.me.full_name)}</a>` : ''}
+</div>
   </div>`;
 }
 const GEAR = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
@@ -398,10 +400,12 @@ async function settingsPage() {
       <div class="card stack" id="waBox"><div class="empty">Loading…</div></div>
       <div class="daylabel">App</div>
       ${settingsCard()}
+      <button class="btn danger full" id="signOut">${icon('out', 18)} Sign out</button>
       <div class="xs muted" style="text-align:center">Apartment Activity Hub · demo build</div>
     </div>
   </div>${tabs()}`;
   bindHeader();
+  app.querySelector('#signOut').onclick = logout;
   await whatsappCard('waBox');
 }
 const settingsCard = () => `<div class="card" style="padding:4px 16px">

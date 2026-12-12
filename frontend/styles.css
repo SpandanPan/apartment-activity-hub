@@ -323,3 +323,30 @@ body, .phone { --brand: #1D6B47; --brand-d: #155237; --brand-soft: #E4F3EB; }
 .demo-otp .xs { color: var(--muted); }
 [data-theme="dark"] .phonefield { background: var(--field); border-color: var(--field-line); }
 [data-theme="dark"] .phonefield .cc { border-color: var(--field-line); }
+
+/* ------------------------------------------------------------ phone fit + crisper colours */
+:root { --muted: #4A524C; --soft: #2F3832; --line: #DDE2D9; --line2: #EBEEE7;
+  --shadow: 0 1px 2px rgba(20,32,25,.06), 0 6px 16px rgba(20,32,25,.07); }
+.htitle { display: flex; gap: 4px; align-items: flex-start; min-width: 0; flex: 1; }
+.htitle h1 { overflow-wrap: anywhere; }
+.hacts { display: flex; gap: 6px; flex: none; }
+.hbtn { width: 40px; height: 40px; background: rgba(255,255,255,.22); }
+.hbtn:hover { background: rgba(255,255,255,.32); }
+.top.band { padding-top: calc(22px + env(safe-area-inset-top)); }
+.top.band .sub, .top.band .society { color: rgba(255,255,255,.92); }
+.login-hero { padding-top: calc(30px + env(safe-area-inset-top)); gap: 14px; }
+.login-hero .row { gap: 10px; }
+.hero-actions { display: flex; gap: 8px; flex: none; }
+.login-hero p { color: rgba(255,255,255,.92); }
+.tabs { background: var(--card); padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+.tabs a { color: #4A524C; }
+.stat.t1 { background: #D3EEDD; } .stat.t2 { background: #D8E2FA; } .stat.t3 { background: #FCDFC2; } .stat.t4 { background: #E2D8F8; }
+.stat .lbl { color: #2F3832; font-weight: 600; }
+.card, .persona { border-color: var(--line); }
+@media (max-width: 380px) { .hbtn { width: 36px; height: 36px; } .hacts { gap: 4px; } .top.band h1 { font-size: 24px; } }
+[data-theme="dark"] { --muted: #A9B4BD; --soft: #D2DAE0; }
+[data-theme="dark"] .tabs { background: var(--card); } [data-theme="dark"] .tabs a { color: var(--muted); }
+[data-theme="dark"] .stat .lbl { color: var(--soft); }
+.avatar-btn, .avatar-btn:hover { background: #fff; color: var(--brand); }
+[data-theme="dark"] .avatar-btn, [data-theme="dark"] .avatar-btn:hover { background: var(--card); color: var(--ink); }
+[data-theme="dark"] .tabs a.on svg { background: rgba(255,255,255,.12); }
