@@ -129,6 +129,7 @@ async function route() {
   document.querySelectorAll('.modal-bg').forEach((m) => m.remove());
   const [p0, a0] = page();
   if (p0 === 'join' && a0) return joinPage(a0);
+  if (p0 === 'settings' && S.token) { if (!S.me) { try { S.me = await api('/auth/me'); const pref = localStorage.getItem('aah_role'); S.mode = pref && hasRole(S.me, pref) ? pref : S.me.roles.includes('coach') ? 'coach' : 'parent'; } catch (e) { S.token = null; return renderLogin(); } } app.dataset.mode = S.mode; document.body.dataset.mode = S.mode; return settingsPage(); }
   if (p0 === 'help') { if (S.token && !S.me) { try { S.me = await api('/auth/me'); } catch (e) { /* signed out */ } } if (S.mode) { app.dataset.mode = S.mode; document.body.dataset.mode = S.mode; } return helpPage(); }
   if (!S.token) return renderLogin();
   if (!S.me) {
@@ -161,6 +162,11 @@ async function route() {
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', route);
+// Tapping the tab or link for the screen you're already on refreshes it, so new data shows.
+document.addEventListener('click', (e) => {
+  const a = e.target.closest && e.target.closest('a[href^="#/"]');
+  if (a && a.getAttribute('href') === location.hash) { e.preventDefault(); S.cache.fresh = true; route(); }
+});
 
 const hasRole = (me, role) => role === 'admin' ? me.roles.some((r) => r === 'community_admin' || r === 'platform_admin') : me.roles.includes(role);
 
@@ -317,9 +323,25 @@ function header(sub, title, opts = {}) {
   const back = opts.back ? `<a href="${opts.back}" class="hbtn" aria-label="Back" style="margin-left:-8px">${icon('back', 22)}</a>` : '';
   return `<div class="top band">
     <div style="display:flex;gap:4px;align-items:flex-start;min-width:0">${back}<div style="min-width:0">${opts.society ? `<button class="society" id="socBtn" aria-label="Change society">${icon('pin', 15)}${esc(sub)}${icon('down', 14)}</button>` : `<div class="sub">${sub}</div>`}<h1>${title}</h1>${opts.extra || ''}</div></div>
-    <div style="display:flex;gap:8px"><a class="hbtn" href="#/help" aria-label="Help" title="Help &amp; FAQ" style="font:700 18px var(--head)">?</a>${S.me && S.mode !== 'admin' ? `<a class="hbtn avatar-btn" href="#/profile" aria-label="Profile" title="Profile">${initials(S.me && S.me.full_name)}</a>` : ''}
+    <div style="display:flex;gap:8px"><a class="hbtn" href="#/help" aria-label="Help" title="Help &amp; FAQ" style="font:700 18px var(--head)">?</a>${S.me ? `<a class="hbtn" href="#/settings" aria-label="Settings" title="Settings">${GEAR}</a>` : ''}${S.me && S.mode !== 'admin' ? `<a class="hbtn avatar-btn" href="#/profile" aria-label="Profile" title="Profile">${initials(S.me && S.me.full_name)}</a>` : ''}
     ${S.me ? `<button class="hbtn" id="logoutBtn" aria-label="Sign out" title="Sign out">${icon('out', 20)}</button>` : ''}</div>
   </div>`;
+}
+const GEAR = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+async function settingsPage() {
+  const back = S.mode === 'admin' ? '#/home' : '#/profile';
+  app.innerHTML = `<div class="screen">
+    ${header(S.me.full_name, 'Settings', { back })}
+    <div class="pad stack">
+      <div class="daylabel" style="margin-top:22px">Notifications</div>
+      <div class="card stack" id="waBox"><div class="empty">Loading…</div></div>
+      <div class="daylabel">App</div>
+      ${settingsCard()}
+      <div class="xs muted" style="text-align:center">Apartment Activity Hub · demo build</div>
+    </div>
+  </div>${tabs()}`;
+  bindHeader();
+  await whatsappCard('waBox');
 }
 const settingsCard = () => `<div class="card" style="padding:4px 16px">
   <div class="setrow"><b>Language</b>${langPicker()}</div>
@@ -1322,12 +1344,12 @@ async function parentProfile() {
           <a href="#/child/${k.id}" style="flex:1;color:inherit;text-decoration:none"><b class="small" style="display:block">${esc(k.full_name)}</b><span class="xs muted">${k.school_grade ? 'Grade ' + esc(k.school_grade) : ''}${k.date_of_birth ? ' · born ' + fmtDate(k.date_of_birth) : ''}</span></a>
           <button class="btn sm ghost" data-guard="${k.id}" data-name="${esc(first(k.full_name))}">+ Guardian</button></div>`).join('') || '<div class="small muted">No children added yet.</div>'}
       </div>
-      <div class="card stack" id="waBox"></div>
+
       <div class="card stack">
         <div class="row"><b>Your societies</b><button class="btn sm ghost" id="socP">${icon('pin', 16)} Manage</button></div>
         <div class="chips">${soc.mine.map((c) => `<span class="pill ${c.id === S.cache.society ? 'g' : 'n'}">${esc(c.name)} · ${esc(c.city || '')}</span>`).join('')}</div>
       </div>
-      ${settingsCard()}
+      <a class="card link-card" href="#/settings"><span class="avatar" style="background:var(--line2);color:var(--ink)">${GEAR}</span><span style="flex:1"><b style="display:block">Settings</b><span class="small muted">WhatsApp reminders, language, theme, help</span></span>${icon('chev', 18)}</a>
       <button class="btn danger full" id="signOut">${icon('out', 18)} Sign out</button>
     </div>
   </div>${tabs()}`;
@@ -1338,7 +1360,6 @@ async function parentProfile() {
     try { S.me = await api('/auth/me', { method: 'PATCH', json: { full_name: f.full_name, phone: f.phone || null } }); toast('Saved'); parentProfile(); } catch (err) { toast(err.message); }
   };
   app.querySelector('#addKidP').onclick = () => addChildSheet(parentProfile);
-  whatsappCard('waBox');
   app.querySelector('#socP').onclick = () => societySheet(parentProfile);
   app.querySelector('#signOut').onclick = logout;
   app.querySelectorAll('[data-guard]').forEach((b) => b.onclick = () => sheet(`${sheetHead(`Add a guardian for ${b.dataset.name}`, 'They must already have an Activity Hub account. They will see classes, attendance and fees.')}
@@ -1516,18 +1537,17 @@ async function coachProfile() {
         <label class="field">Name shown on UPI (comma separated)<input name="upi_payee_names" value="${esc(p.upi_payee_names.join(', '))}"></label>
         <button class="btn" style="align-self:flex-start">Save profile</button>
       </form>
-      <div class="card stack" id="waBox"></div>
+
       <div class="card"><b>Verification</b><div class="xs muted" style="margin:2px 0 6px">Done by your society admin. Each check is separate.</div>
         ${ver('identity_verification', 'Identity')}${ver('qualification_verification', 'Qualifications')}${ver('background_check', 'Background check')}</div>
       <div class="card stack"><div class="row"><b>Societies</b><a class="btn sm ghost" href="#/batches">Manage</a></div>
         <div class="chips">${comms.map((c) => `<span class="pill ${c.approval_status === 'approved' ? 'g' : 'a'}">${esc(c.name)}${c.approval_status === 'approved' ? '' : ' · pending'}</span>`).join('')}</div></div>
-      ${settingsCard()}
+      <a class="card link-card" href="#/settings"><span class="avatar" style="background:var(--line2);color:var(--ink)">${GEAR}</span><span style="flex:1"><b style="display:block">Settings</b><span class="small muted">WhatsApp reminders, language, theme, help</span></span>${icon('chev', 18)}</a>
       <button class="btn danger full" id="signOut">${icon('out', 18)} Sign out</button>
     </div>
   </div>${tabs()}`;
   bindHeader();
   app.querySelector('#signOut').onclick = logout;
-  whatsappCard('waBox');
   app.querySelector('#cpForm').onsubmit = async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
@@ -1588,7 +1608,6 @@ async function adminHome() {
         <span style="flex:1"><b style="display:block">${esc(c.display_name)}</b><span class="small muted">${esc(c.name)}${c.phone ? ' · ' + esc(c.phone) : ''}</span></span>${icon('chev', 18)}</button>`).join('') || '<div class="card row"><b>No pending coaches</b><span class="pill g">All clear</span></div>'}</div>
     <div class="section"><h2>What runs here</h2><a class="small" href="#/activities" style="font-weight:600;text-decoration:none">Activities ›</a></div>
     <div class="pad"><div class="chips">${ov.activities.map((a) => `<span class="pill n">${esc(a.name)} · ${a.batches} batch${a.batches > 1 ? 'es' : ''}</span>`).join('') || '<span class="small muted">No batches yet.</span>'}</div></div>
-    <div class="pad" style="margin-top:14px">${settingsCard()}</div>
     <div class="section"><h2>WhatsApp reminders</h2><button class="btn sm ghost" id="runRem">Run now</button></div>
     <div class="pad"><div class="card" style="padding:4px 14px" id="outbox"><div class="empty">Loading…</div></div>
       <div class="xs muted" style="margin-top:6px">Sent automatically every 15 minutes: class today, fee due tomorrow, overdue fees, cancellations, announcements. Demo mode keeps them here instead of sending.</div></div>

@@ -71,7 +71,7 @@ def payment_out(db: Session, p: Payment) -> PaymentOut:
         id=p.id, coach_id=p.coach_id, payer_id=p.payer_id, payer_name=payer.full_name if payer else None, amount=to_rupees(p.amount_paise), method=p.method,
         reference=p.reference, paid_on=p.paid_on, status=p.status, receipt_number=p.receipt_number,
         verified_at=p.verified_at, rejection_reason=p.rejection_reason, allocations=allocs,
-        evidence_ids=[e.id for e in p.evidence], note=p.note,
+        evidence_ids=[e.id for e in p.evidence if e.file_path], note=p.note,
     )
 
 
