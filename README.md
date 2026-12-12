@@ -205,7 +205,7 @@ client fields blank, click **Authorize**, then **Close**.
 
 The app signs people in with their **mobile number and a 6-digit OTP**. No password is needed, and new people
 sign up the same way. In demo mode (`OTP_PROVIDER=log`, the default) nothing is sent: the code appears on
-screen, so tap it to fill it in. Tapping a demo person fills in their number.
+screen, so tap it to fill it in. Demo people (the cards under the number box) still sign in with one tap.
 
 *Use email and password instead* on the sign-in screen still works for the demo accounts (password `password123`).
 

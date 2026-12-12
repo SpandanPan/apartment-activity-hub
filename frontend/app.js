@@ -244,7 +244,7 @@ function renderLogin(role = S.loginRole) {
         <button class="persona" data-email="${email}" data-phone="${phone || ''}">
           <span class="avatar" style="background:${i.tint};color:${i.ink}">${initials(name)}</span>
           <span style="flex:1"><b style="display:block">${name}</b><span class="xs muted">${desc}${phone ? ` · ${phone}` : ''}</span></span>${icon('chev', 18)}</button>`).join('')}
-      <p class="xs muted">${useEmail ? 'Demo accounts use the password <b>password123</b>.' : 'Tap a demo person to fill in their number, then Send OTP. Demo mode shows the code on screen.'}</p>
+      <p class="xs muted">${useEmail ? 'Demo accounts use the password <b>password123</b>.' : 'Demo people sign in with one tap. To see the OTP step, type their number above. Demo mode shows the code on screen.'}</p>
     </div></div>`;
   app.querySelector('#backRole').onclick = () => { S.loginEmail = false; renderLogin(null); };
   if (useEmail) {
@@ -253,10 +253,7 @@ function renderLogin(role = S.loginRole) {
     app.querySelector('#loginForm').onsubmit = (e) => { e.preventDefault(); const f = new FormData(e.target); login(f.get('email'), f.get('password'), role); };
   } else {
     app.querySelector('#useEmail').onclick = () => { S.loginEmail = true; renderLogin(role); };
-    app.querySelectorAll('.persona[data-email]').forEach((b) => b.onclick = () => {
-      if (!b.dataset.phone) return login(b.dataset.email, 'password123', role);
-      const inp = app.querySelector('#phoneIn'); inp.value = b.dataset.phone; inp.focus(); toast('Number filled in. Tap Send OTP.');
-    });
+    app.querySelectorAll('.persona[data-email]').forEach((b) => b.onclick = () => login(b.dataset.email, 'password123', role));
     app.querySelector('#phoneForm').onsubmit = (e) => { e.preventDefault(); sendOtp(role, app.querySelector('#phoneIn').value); };
   }
 }
