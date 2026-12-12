@@ -1,8 +1,8 @@
 """Users, roles, communities, children and coaches."""
 
-from datetime import date
+from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base, IdMixin, TimestampMixin
@@ -123,3 +123,14 @@ class CoachCommunity(IdMixin, Base):
     coach_id: Mapped[str] = mapped_column(ForeignKey("coach_profiles.id", ondelete="CASCADE"), index=True)
     community_id: Mapped[str] = mapped_column(ForeignKey("communities.id", ondelete="CASCADE"), index=True)
     approval_status: Mapped[str] = mapped_column(String(16), default=CoachApproval.PENDING)
+
+
+class OtpCode(IdMixin, TimestampMixin, Base):
+    """A one-time login code. Only a hash is stored; codes expire and allow a few attempts."""
+    __tablename__ = "otp_codes"
+
+    phone: Mapped[str] = mapped_column(String(20), index=True)
+    code_hash: Mapped[str] = mapped_column(String(128))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

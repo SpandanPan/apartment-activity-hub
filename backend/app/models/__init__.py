@@ -20,6 +20,7 @@ from app.models.people import (
     Community,
     CommunityMember,
     Facility,
+    OtpCode,
     ParentChild,
     User,
     UserRole,
@@ -28,6 +29,6 @@ from app.models.people import (
 __all__ = [
     "Activity", "Announcement", "Attendance", "AttendanceCorrection", "AuditLog", "Batch", "Child",
     "ClassSession", "CoachCommunity", "CoachReview", "CoachProfile", "Community", "CommunityMember", "Counter",
-    "Enrollment", "Facility", "FeePlan", "Invoice", "Notification", "OutboundMessage", "ParentChild", "Payment",
+    "Enrollment", "Facility", "OtpCode", "FeePlan", "Invoice", "Notification", "OutboundMessage", "ParentChild", "Payment",
     "PaymentAllocation", "PaymentEvidence", "ProgressLevel", "StudentProgress", "User", "UserRole",
 ]

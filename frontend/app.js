@@ -181,18 +181,18 @@ function logout() {
 // ------------------------------------------------------------------ login & sign-up
 const PERSONAS = {
   parent: [
-    ['puneet@demo.in', 'Puneet Sharma', 'Aarav (football, swimming) and Diya (dance)'],
-    ['vikram@demo.in', 'Vikram Iyer', 'Kabir (football)'],
+    ['puneet@demo.in', 'Puneet Sharma', 'Aarav and Diya', '9800000010'],
+    ['vikram@demo.in', 'Vikram Iyer', 'Kabir', '9800000011'],
   ],
   coach: [
-    ['rahul@demo.in', 'Rahul Menon', 'Rahul Football Academy · 2 societies'],
-    ['meera@demo.in', 'Meera Rao', 'Meera Swim School · levels and packages'],
-    ['sneha@demo.in', 'Sneha Kapoor', "Sneha's Art & Chess Club"],
+    ['rahul@demo.in', 'Rahul Menon', 'Football', '9800000001'],
+    ['meera@demo.in', 'Meera Rao', 'Swimming', '9800000003'],
+    ['sneha@demo.in', 'Sneha Kapoor', 'Art and chess', '9800000004'],
   ],
 };
 PERSONAS.admin = [
-  ['society@demo.in', 'Society Office', 'Admin · Prestige Lakeside'],
-  ['admin@demo.in', 'Platform Admin', 'All cities and societies'],
+  ['society@demo.in', 'Society Office', 'Prestige Lakeside', '9800000020'],
+  ['admin@demo.in', 'Platform Admin', 'All societies', '9800000021'],
 ];
 const ROLE_INFO = {
   admin: { title: 'Society admin', blurb: 'Approve coaches, manage residents and activities in your society.', icon: 'shield', tint: 'var(--violet-bg)', ink: '#5B3FA8' },
@@ -201,7 +201,7 @@ const ROLE_INFO = {
 };
 
 const loginHero = (title, sub) => `<div class="login-hero">
-  <div class="row"><div class="brand"><span class="logo">A</span>Activity Hub</div><div style="display:flex;gap:6px;align-items:center">${langPicker()}<button type="button" class="hbtn" aria-label="Switch light or dark" title="Light / dark" onclick="setTheme(THEME === 'dark' ? 'light' : 'dark')">◐</button><a class="hbtn" href="#/help" aria-label="Help" title="Help &amp; FAQ" style="font:700 18px var(--head);text-decoration:none">?</a></div></div>
+  <div class="row"><div class="brand"><span class="logo">A</span>Activity Hub</div><div style="display:flex;gap:6px;align-items:center">${langPicker()}<button type="button" class="hbtn" aria-label="Switch light or dark" title="Light / dark" onclick="setTheme(THEME === 'dark' ? 'light' : 'dark')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button><a class="hbtn" href="#/help" aria-label="Help" title="Help &amp; FAQ" style="font:700 18px var(--head);text-decoration:none">?</a></div></div>
   <div><h1>${title}</h1></div><p>${sub}</p></div>`;
 
 function renderLogin(role = S.loginRole) {
@@ -223,51 +223,116 @@ function renderLogin(role = S.loginRole) {
     return;
   }
   const i = ROLE_INFO[role];
+  const useEmail = S.loginEmail === true;
   app.innerHTML = `<div class="login">
     ${loginHero(`Sign in as a ${i.title.toLowerCase()}`, i.blurb)}
     <div class="login-body">
       <button class="chip" id="backRole" style="align-self:flex-start">${icon('back', 16)}Not a ${i.title.toLowerCase()}?</button>
-      <form id="loginForm" class="stack">
+      ${useEmail ? `<form id="loginForm" class="stack">
         <label class="field">Email<input name="email" type="email" autocomplete="username" required placeholder="you@example.com"></label>
         <label class="field">Password<input name="password" type="password" autocomplete="current-password" required></label>
         <button class="btn full">Sign in</button>
       </form>
-      ${role === 'admin' ? '<div class="small muted">Society admin accounts are set up by the Activity Hub team.</div>' : '<button class="btn ghost full" id="signupBtn">New here? Create an account</button>'}
+      <button class="btn ghost full" id="usePhone">Use my mobile number instead</button>` : `<form id="phoneForm" class="stack">
+        <label class="field">Mobile number<span class="phonefield"><span class="cc">+91</span><input id="phoneIn" name="phone" type="tel" inputmode="numeric" autocomplete="tel" required maxlength="20" placeholder="98450 12345" value="${esc(S.otpPhone || '')}"></span></label>
+        <button class="btn full" id="sendOtp">Send OTP</button>
+        <div class="xs muted" style="text-align:center">New here? Same steps. We'll set up your account after the code.</div>
+      </form>
+      <button class="chip" id="useEmail" style="align-self:center">Use email and password instead</button>`}
       <div class="divider">or try a demo ${i.title.toLowerCase()}</div>
-      ${PERSONAS[role].map(([email, name, desc]) => `
-        <button class="persona" data-email="${email}">
+      ${PERSONAS[role].map(([email, name, desc, phone]) => `
+        <button class="persona" data-email="${email}" data-phone="${phone || ''}">
           <span class="avatar" style="background:${i.tint};color:${i.ink}">${initials(name)}</span>
-          <span style="flex:1"><b style="display:block">${name}</b><span class="xs muted">${desc}</span></span>${icon('chev', 18)}</button>`).join('')}
-      <p class="xs muted">Demo accounts use the password <b>password123</b>.</p>
+          <span style="flex:1"><b style="display:block">${name}</b><span class="xs muted">${desc}${phone ? ` · ${phone}` : ''}</span></span>${icon('chev', 18)}</button>`).join('')}
+      <p class="xs muted">${useEmail ? 'Demo accounts use the password <b>password123</b>.' : 'Tap a demo person to fill in their number, then Send OTP. Demo mode shows the code on screen.'}</p>
     </div></div>`;
-  app.querySelector('#backRole').onclick = () => renderLogin(null);
-  if (app.querySelector('#signupBtn')) app.querySelector('#signupBtn').onclick = () => renderSignup(role);
-  app.querySelectorAll('.persona[data-email]').forEach((b) => b.onclick = () => login(b.dataset.email, 'password123', role));
-  app.querySelector('#loginForm').onsubmit = (e) => { e.preventDefault(); const f = new FormData(e.target); login(f.get('email'), f.get('password'), role); };
+  app.querySelector('#backRole').onclick = () => { S.loginEmail = false; renderLogin(null); };
+  if (useEmail) {
+    app.querySelector('#usePhone').onclick = () => { S.loginEmail = false; renderLogin(role); };
+    app.querySelectorAll('.persona[data-email]').forEach((b) => b.onclick = () => login(b.dataset.email, 'password123', role));
+    app.querySelector('#loginForm').onsubmit = (e) => { e.preventDefault(); const f = new FormData(e.target); login(f.get('email'), f.get('password'), role); };
+  } else {
+    app.querySelector('#useEmail').onclick = () => { S.loginEmail = true; renderLogin(role); };
+    app.querySelectorAll('.persona[data-email]').forEach((b) => b.onclick = () => {
+      if (!b.dataset.phone) return login(b.dataset.email, 'password123', role);
+      const inp = app.querySelector('#phoneIn'); inp.value = b.dataset.phone; inp.focus(); toast('Number filled in. Tap Send OTP.');
+    });
+    app.querySelector('#phoneForm').onsubmit = (e) => { e.preventDefault(); sendOtp(role, app.querySelector('#phoneIn').value); };
+  }
 }
 
-async function renderSignup(role) {
+const maskPhone = (p) => `+91 ${p.slice(0, 5)} ${p.slice(5)}`;
+
+async function sendOtp(role, raw) {
+  const btn = app.querySelector('#sendOtp, #resendOtp'); if (btn) btn.disabled = true;
+  try {
+    const r = await api('/auth/otp/request', { json: { phone: raw } });
+    S.otpPhone = r.phone;
+    renderOtp(role, r);
+  } catch (e) { toast(e.message); if (btn) btn.disabled = false; }
+}
+
+function renderOtp(role, info) {
+  const i = ROLE_INFO[role];
+  app.innerHTML = `<div class="login">
+    ${loginHero('Enter the code', `We sent a 6-digit code to ${maskPhone(info.phone)}${info.channel === 'whatsapp' ? ' on WhatsApp' : ''}.`)}
+    <div class="login-body">
+      <button class="chip" id="chgNum" style="align-self:flex-start">${icon('back', 16)}Change number</button>
+      ${info.demo_code ? `<button type="button" class="demo-otp" id="demoOtp"><span class="xs">Demo mode: nothing is sent.</span> Your code is <b>${info.demo_code}</b> <span class="xs">(tap to fill)</span></button>` : ''}
+      <form id="otpForm" class="stack">
+        <label class="field">6-digit code<input id="otpIn" class="otp-in" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="••••••"></label>
+        <button class="btn full" id="verifyOtp">Verify and continue</button>
+      </form>
+      <button class="chip" id="resendOtp" style="align-self:center" disabled>Resend code in <span id="rs">30</span>s</button>
+      <div class="xs muted" style="text-align:center">Signing in as a ${i.title.toLowerCase()}. The code works for ${Math.round(info.expires_in_seconds / 60)} minutes.</div>
+    </div></div>`;
+  const inp = app.querySelector('#otpIn'); inp.focus();
+  app.querySelector('#chgNum').onclick = () => renderLogin(role);
+  const demo = app.querySelector('#demoOtp'); if (demo) demo.onclick = () => { inp.value = info.demo_code; verify(); };
+  let left = 30; const rs = app.querySelector('#resendOtp');
+  clearInterval(S._rsTimer);
+  S._rsTimer = setInterval(() => { left -= 1; const el = app.querySelector('#rs'); if (!el) return clearInterval(S._rsTimer);
+    if (left <= 0) { clearInterval(S._rsTimer); rs.disabled = false; rs.textContent = 'Resend code'; } else el.textContent = left; }, 1000);
+  rs.onclick = () => sendOtp(role, info.phone);
+  let busy = false;
+  const verify = async () => {
+    if (busy || !/^\d{6}$/.test(inp.value)) return;
+    busy = true; app.querySelector('#verifyOtp').disabled = true;
+    try {
+      const r = await api('/auth/otp/verify', { json: { phone: info.phone, code: inp.value } });
+      clearInterval(S._rsTimer);
+      if (r.new_user && role === 'admin') { toast('No society admin account uses this number. Ask the Activity Hub team.'); return renderLogin(role); }
+      if (r.new_user) return renderSignup(role, { signupToken: r.signup_token, phone: info.phone, name: r.full_name });
+      S.token = r.access_token;
+      await finishLogin(role);
+    } catch (e) { S.token = null; toast(e.message); inp.value = ''; inp.focus(); }
+    busy = false; const vb = app.querySelector('#verifyOtp'); if (vb) vb.disabled = false;
+  };
+  inp.oninput = () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); if (inp.value.length === 6) verify(); };
+  app.querySelector('#otpForm').onsubmit = (e) => { e.preventDefault(); verify(); };
+}
+
+async function renderSignup(role, otp) {
+  if (!otp) return renderLogin(role); // sign-up always starts with verifying the mobile number
   const comms = await api('/auth/communities');
   const i = ROLE_INFO[role];
   app.innerHTML = `<div class="login">
-    ${loginHero(`Create your ${i.title.toLowerCase()} account`, role === 'coach' ? 'Your society admin approves new coaches before you can take bookings.' : 'If your coach already added your child, sign up with the same mobile or email and they will be waiting for you.')}
+    ${loginHero(`Create your ${i.title.toLowerCase()} account`, role === 'coach' ? 'Your society admin approves new coaches before you can take bookings.' : 'Your number is verified. A few details and you are in.')}
     <form id="signupForm" class="login-body">
-      <button type="button" class="chip" id="backLogin" style="align-self:flex-start">${icon('back', 16)}Back to sign in</button>
+      <button type="button" class="chip" id="backLogin" style="align-self:flex-start">${icon('back', 16)}Start again</button>
       <div class="field">Your city${cityToggle(citiesOf(comms), citiesOf(comms)[0])}</div>
       <label class="field">${role === 'coach' ? 'Society where you will run classes' : 'Your society'}
         <select name="community_id" id="socSel" required></select></label>
       ${role === 'coach' ? '<div class="xs muted" style="margin-top:-6px">You can add more societies later from Batches → My societies.</div>' : ''}
-      <label class="field">Full name<input name="full_name" required autocomplete="name"></label>
+      <label class="field">Full name<input name="full_name" required autocomplete="name" value="${esc(otp.name || '')}"></label>
       ${role === 'coach' ? '<label class="field">Academy or business name<input name="display_name" required placeholder="e.g. Rahul Football Academy"></label>' : ''}
-      <div class="fields2">
-        <label class="field">Mobile<input name="phone" inputmode="tel" autocomplete="tel" placeholder="98xxxxxxxx"></label>
-        <label class="field">Email<input name="email" type="email" required autocomplete="email"></label>
-      </div>
-      <label class="field">Password<input name="password" type="password" minlength="8" required autocomplete="new-password" placeholder="At least 8 characters"></label>
+      <div class="kv" style="border:0;padding:0"><span>Mobile</span><b>${maskPhone(otp.phone)} <span class="pill g">verified</span></b></div>
+      <label class="field">Email (optional, for receipts)<input name="email" type="email" autocomplete="email"></label>
       <label class="small" style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="wa" checked style="width:20px;height:20px"> Send me class and fee reminders on WhatsApp</label>
       <button class="btn full">Create account</button>
     </form></div>`;
   app.querySelector('#backLogin').onclick = () => renderLogin(role);
+  if (otp.name) toast(`Welcome ${first(otp.name)}! Your coach already added you. Check your details.`);
   const fillSoc = (city) => {
     app.querySelector('#socSel').innerHTML = comms.filter((c) => c.city === city).map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
     app.querySelectorAll('[data-city]').forEach((b) => { b.classList.toggle('on', b.dataset.city === city); b.setAttribute('aria-pressed', b.dataset.city === city); });
@@ -280,8 +345,7 @@ async function renderSignup(role) {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
     try {
-      await api('/auth/register', { json: { email: f.email, password: f.password, full_name: f.full_name, phone: f.phone || null, roles: [role], community_id: f.community_id, whatsapp_opt_in: !!f.wa } });
-      const r = await api('/auth/login', { json: { email: f.email, password: f.password } });
+      const r = await api('/auth/otp/register', { json: { signup_token: otp.signupToken, email: f.email || null, full_name: f.full_name, roles: [role], community_id: f.community_id, whatsapp_opt_in: !!f.wa } });
       S.token = r.access_token;
       localStorage.setItem('aah_society', f.community_id);
       if (role === 'coach') await api('/coaches', { json: { display_name: f.display_name, community_ids: [f.community_id], upi_payee_names: [f.full_name, f.display_name] } });
@@ -1335,7 +1399,7 @@ async function parentProfile() {
         <b>Your details</b>
         <label class="field">Name<input name="full_name" value="${esc(S.me.full_name)}" required></label>
         <div class="fields2"><label class="field">Mobile<input name="phone" value="${esc(S.me.phone || '')}" inputmode="tel"></label>
-        <label class="field">Email<input value="${esc(S.me.email)}" disabled></label></div>
+        <label class="field">Email<input value="${esc(S.me.email || '')}" placeholder="Not added" disabled></label></div>
         <button class="btn sm" style="align-self:flex-start">Save</button>
       </form>
       <div class="card stack">
@@ -1391,10 +1455,9 @@ async function joinPage(code) {
     localStorage.setItem('aah_invite_comm', info.community_id);
     app.innerHTML = `<div class="login">${loginHero(`${esc(info.coach)} invited you`, 'Join to see the schedule, attendance and fees, and pay by UPI.')}
       <div class="login-body">${card}
-        <button class="btn full" id="joinSignup">Create a parent account</button>
-        <button class="btn ghost full" id="joinLogin">I already have an account</button></div></div>`;
-    app.querySelector('#joinSignup').onclick = () => renderSignup('parent');
-    app.querySelector('#joinLogin').onclick = () => renderLogin('parent');
+        <button class="btn full" id="joinSignup">Continue with my mobile number</button>
+        </div></div>`;
+    app.querySelector('#joinSignup').onclick = () => renderLogin('parent');
     return;
   }
   if (!S.me) { S.me = await api('/auth/me'); }

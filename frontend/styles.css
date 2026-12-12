@@ -312,3 +312,14 @@ body, .phone { --brand: #1D6B47; --brand-d: #155237; --brand-soft: #E4F3EB; }
 [data-theme="dark"] .daypick button.on { background: var(--green); color: #fff; }
 [data-theme="dark"] a { color: inherit; }
 [data-theme="dark"] img.qr, [data-theme="dark"] .qr svg { background: #fff; border-radius: 12px; padding: 8px; }
+
+/* ------------------------------------------------------------ phone + OTP login */
+.phonefield { display: flex; align-items: stretch; border: 1px solid #DDE1D8; border-radius: 13px; background: #fff; overflow: hidden; }
+.phonefield .cc { display: flex; align-items: center; padding: 0 12px; font-weight: 600; color: var(--muted); background: var(--line2); border-right: 1px solid #DDE1D8; }
+.field .phonefield input { border: 0; border-radius: 0; font-size: 17px; letter-spacing: .02em; }
+.otp-in { font: 600 26px var(--head) !important; letter-spacing: .5em; text-align: center; height: 60px !important; }
+.demo-otp { border: 1px dashed var(--amber); background: var(--amber-soft); color: var(--ink); border-radius: 14px; padding: 12px 14px; text-align: left; font-size: 14px; line-height: 1.5; }
+.demo-otp b { font: 700 18px var(--head); letter-spacing: .12em; color: var(--amber); }
+.demo-otp .xs { color: var(--muted); }
+[data-theme="dark"] .phonefield { background: var(--field); border-color: var(--field-line); }
+[data-theme="dark"] .phonefield .cc { border-color: var(--field-line); }

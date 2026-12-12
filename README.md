@@ -175,6 +175,12 @@ WHATSAPP_PHONE_NUMBER_ID=...
 REMINDER_INTERVAL_MINUTES=15      # 0 turns the background sweep off
 ```
 
+### Sending OTPs for real
+
+Demo mode shows the code on screen. For real users, set `OTP_PROVIDER=whatsapp` with the WhatsApp settings above
+and an approved *authentication* template named `login_code`. An SMS provider such as MSG91 is the usual alternative;
+SMS in India needs DLT registration first.
+
 ### Support email
 
 Set `SUPPORT_EMAIL=you@yourdomain.com` in `backend/.env`. The *Email us* button on the Help page uses it (default `support@example.com`).
@@ -197,16 +203,25 @@ client fields blank, click **Authorize**, then **Close**.
 
 ### Demo logins (sample data only)
 
-| Username | Password | Role |
+The app signs people in with their **mobile number and a 6-digit OTP**. No password is needed, and new people
+sign up the same way. In demo mode (`OTP_PROVIDER=log`, the default) nothing is sent: the code appears on
+screen, so tap it to fill it in. Tapping a demo person fills in their number.
+
+*Use email and password instead* on the sign-in screen still works for the demo accounts (password `password123`).
+
+| Mobile | Email (password `password123`) | Who |
 |---|---|---|
-| `puneet@demo.in` | `password123` | Parent (Puneet Sharma) of Aarav (football, swimming) and Diya (dance) |
-| `vikram@demo.in` | `password123` | Parent of Kabir (football, part-paid) |
-| `rahul@demo.in` | `password123` | Coach – Rahul Football Academy (monthly fee) |
-| `priya@demo.in` | `password123` | Coach – Priya Dance Studio (12-class pack) |
-| `meera@demo.in` | `password123` | Coach – Meera Swim School (pack + levels) |
-| `sneha@demo.in` | `password123` | Coach – Sneha's Art & Chess Club (Brigade Meadows + Prestige Lakeside) |
-| `society@demo.in` | `password123` | Society admin (Prestige Lakeside) – sign in via "Society admin? Sign in here" |
-| `admin@demo.in` | `password123` | Platform admin (all societies; can add societies) |
+| `9800000010` | `puneet@demo.in` | Parent (Puneet Sharma) of Aarav (football, swimming) and Diya (dance) |
+| `9800000011` | `vikram@demo.in` | Parent of Kabir (football, part-paid) |
+| `9800000001` | `rahul@demo.in` | Coach – Rahul Football Academy (monthly fee) |
+| `9800000002` | `priya@demo.in` | Coach – Priya Dance Studio (12-class pack) |
+| `9800000003` | `meera@demo.in` | Coach – Meera Swim School (pack + levels) |
+| `9800000004` | `sneha@demo.in` | Coach – Sneha's Art & Chess Club (Brigade Meadows + Prestige Lakeside) |
+| `9800000020` | `society@demo.in` | Society admin (Prestige Lakeside) – sign in via "Society admin? Sign in here" |
+| `9800000021` | `admin@demo.in` | Platform admin (all societies; can add societies) |
+
+To try a brand-new sign-up, use any other 10-digit number starting with 6–9.
+Codes last 5 minutes, allow 5 wrong tries, and a number can request 3 codes per 10 minutes.
 
 These are demo accounts for a local database. Never reuse them anywhere real.
 

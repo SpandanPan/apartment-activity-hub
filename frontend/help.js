@@ -44,7 +44,7 @@ async function helpPage() {
   const cats = [...new Set(shown.map((x) => x[0]))];
   const back = !S.me ? '#/' : (history.length > 1 ? 'javascript:history.back()' : '#/settings');
   const subject = `Activity Hub help (${role})`;
-  const body = `Hi Activity Hub team,\n\n[Describe your question here]\n\n---\nName: ${S.me ? S.me.full_name : ''}\nEmail: ${S.me ? S.me.email : ''}\nMobile: ${S.me && S.me.phone ? S.me.phone : ''}\nRole: ${role}\nPage: ${location.hash}\nDevice: ${navigator.userAgent}`;
+  const body = `Hi Activity Hub team,\n\n[Describe your question here]\n\n---\nName: ${S.me ? S.me.full_name : ''}\nEmail: ${S.me && S.me.email ? S.me.email : ''}\nMobile: ${S.me && S.me.phone ? S.me.phone : ''}\nRole: ${role}\nPage: ${location.hash}\nDevice: ${navigator.userAgent}`;
   app.innerHTML = `<div class="screen">
     ${header('Help', 'How can we help?', { back })}
     <div class="pad stack">

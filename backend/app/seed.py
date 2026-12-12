@@ -73,8 +73,8 @@ def seed(db: Session, today: date | None = None, extra_families: bool = False) -
     db.flush()
     db.add_all([Facility(community_id=community.id, name=n) for n in ("Swimming pool", "Football turf", "Multipurpose hall")])
 
-    _user(db, "admin@demo.in", "Platform Admin", Role.PLATFORM_ADMIN)
-    _user(db, "society@demo.in", "Society Office", Role.COMMUNITY_ADMIN, Role.PARENT, community=community)
+    _user(db, "admin@demo.in", "Platform Admin", Role.PLATFORM_ADMIN, phone="9800000021")
+    _user(db, "society@demo.in", "Society Office", Role.COMMUNITY_ADMIN, Role.PARENT, community=community, phone="9800000020")
     rahul_u = _user(db, "rahul@demo.in", "Rahul Menon", Role.COACH, community=community, phone="9800000001")
     priya_u = _user(db, "priya@demo.in", "Priya Nair", Role.COACH, community=community, phone="9800000002")
     meera_u = _user(db, "meera@demo.in", "Meera Rao", Role.COACH, community=community, phone="9800000003")

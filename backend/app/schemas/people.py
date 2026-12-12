@@ -16,6 +16,32 @@ class RegisterIn(BaseModel):
     whatsapp_opt_in: bool = True
 
 
+class OtpRequestIn(BaseModel):
+    phone: str
+
+
+class OtpVerifyIn(BaseModel):
+    phone: str
+    code: str
+
+
+class OtpVerifyOut(BaseModel):
+    new_user: bool
+    access_token: str | None = None
+    token_type: str = "bearer"
+    signup_token: str | None = None
+    full_name: str | None = None
+
+
+class OtpRegisterIn(BaseModel):
+    signup_token: str
+    full_name: str = Field(min_length=1, max_length=120)
+    email: EmailStr | None = None
+    roles: list[Role] = Field(default_factory=lambda: [Role.PARENT])
+    community_id: str | None = None
+    whatsapp_opt_in: bool = True
+
+
 class LoginIn(BaseModel):
     email: EmailStr
     password: str
@@ -28,7 +54,7 @@ class TokenOut(BaseModel):
 
 class UserOut(ORM):
     id: str
-    email: str
+    email: str | None
     full_name: str
     phone: str | None
     roles: list[str] = []

@@ -45,6 +45,13 @@ class Settings(BaseSettings):
     reminder_interval_minutes: int = 15  # background reminder sweep; 0 disables
     class_reminder_lead_minutes: int = 120
 
+    # OTP login. "log" = demo: the code is shown on screen and in the server log, nothing is sent.
+    # "whatsapp" = sent with the WhatsApp Cloud API settings below (needs an approved authentication template).
+    otp_provider: str = "log"
+    otp_ttl_minutes: int = 5
+    otp_max_attempts: int = 5
+    otp_max_requests_per_10_min: int = 3
+
     support_email: str = "support@example.com"  # set SUPPORT_EMAIL to your real support inbox
 
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:3000"]

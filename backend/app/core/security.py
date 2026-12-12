@@ -33,3 +33,23 @@ def decode_access_token(token: str) -> str | None:
         return jwt.decode(token, s.jwt_secret, algorithms=[s.jwt_algorithm]).get("sub")
     except jwt.PyJWTError:
         return None
+
+
+OTP_ONLY = "!otp"  # placeholder hash: account signs in with a phone code only
+
+
+def create_signup_token(phone: str) -> str:
+    """Short-lived proof that this phone number was verified by OTP."""
+    s = get_settings()
+    now = datetime.now(timezone.utc)
+    return jwt.encode({"phone": phone, "purpose": "signup", "iat": now, "exp": now + timedelta(minutes=20)},
+                      s.jwt_secret, algorithm=s.jwt_algorithm)
+
+
+def decode_signup_token(token: str) -> str | None:
+    s = get_settings()
+    try:
+        data = jwt.decode(token, s.jwt_secret, algorithms=[s.jwt_algorithm])
+    except jwt.PyJWTError:
+        return None
+    return data.get("phone") if data.get("purpose") == "signup" else None
