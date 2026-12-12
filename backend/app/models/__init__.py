@@ -12,7 +12,7 @@ from app.models.activities import (
     StudentProgress,
 )
 from app.models.billing import AuditLog, Counter, Invoice, Payment, PaymentAllocation, PaymentEvidence
-from app.models.comms import Announcement, Notification
+from app.models.comms import Announcement, CoachReview, Notification, OutboundMessage
 from app.models.people import (
     Child,
     CoachCommunity,
@@ -27,7 +27,7 @@ from app.models.people import (
 
 __all__ = [
     "Activity", "Announcement", "Attendance", "AttendanceCorrection", "AuditLog", "Batch", "Child",
-    "ClassSession", "CoachCommunity", "CoachProfile", "Community", "CommunityMember", "Counter",
-    "Enrollment", "Facility", "FeePlan", "Invoice", "Notification", "ParentChild", "Payment",
+    "ClassSession", "CoachCommunity", "CoachReview", "CoachProfile", "Community", "CommunityMember", "Counter",
+    "Enrollment", "Facility", "FeePlan", "Invoice", "Notification", "OutboundMessage", "ParentChild", "Payment",
     "PaymentAllocation", "PaymentEvidence", "ProgressLevel", "StudentProgress", "User", "UserRole",
 ]

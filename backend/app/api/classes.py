@@ -18,6 +18,8 @@ from app.schemas.activities import (
 )
 from app.services.attendance import enrollment_stats
 from app.services.common import audit, guardian_ids, notify
+from app.services.messaging import flush
+from app.services.reminders import cancellation_messages
 
 router = APIRouter(tags=["classes & attendance"])
 
@@ -115,6 +117,7 @@ def update_session(session_id: str, body: SessionUpdate, db: DB, user: CurrentUs
                f"{batch.name}: class on {s.session_date:%a %d %b} cancelled",
                body.cancellation_reason or "Cancelled by coach. It will not be deducted from your package.",
                {"session_id": s.id})
+        cancellation_messages(db, s, batch)
     rescheduled = body.session_date and body.session_date != s.session_date
     for field in ("session_date", "start_time", "end_time", "topic", "notes"):
         if (v := getattr(body, field)) is not None:
@@ -125,6 +128,8 @@ def update_session(session_id: str, body: SessionUpdate, db: DB, user: CurrentUs
     audit(db, user.id, "class_session", s.id, "update", before=before,
           after={"date": str(s.session_date), "status": s.status})
     db.commit()
+    if body.cancel:
+        flush(db)
     return s
 
 

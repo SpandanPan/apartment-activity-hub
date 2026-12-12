@@ -6,7 +6,8 @@
 Logins (password: password123):
     admin@demo.in      platform admin
     society@demo.in    community admin (Prestige Lakeside)
-    rahul@demo.in      coach – Rahul Football Academy (monthly fee)
+    rahul@demo.in      coach – Rahul Football Academy (monthly fee; Prestige Lakeside + Brigade Meadows)
+    sneha@demo.in      coach – Sneha's Art & Chess Club (Brigade Meadows + Prestige Lakeside)
     priya@demo.in      coach – Priya Dance Studio (12-class package)
     meera@demo.in      coach – Meera Swim School (package + levels)
     puneet@demo.in     parent of Aarav and Diya
@@ -22,7 +23,7 @@ from sqlalchemy.orm import Session
 from app.core.security import hash_password
 from app.database import Base, SessionLocal, engine
 from app.models import (
-    Activity, Announcement, Attendance, Batch, Child, ClassSession, CoachCommunity, CoachProfile, Community, Counter,
+    Activity, Announcement, Attendance, Batch, Child, ClassSession, CoachCommunity, CoachProfile, CoachReview, Community, Counter,
     CommunityMember, Enrollment, Facility, FeePlan, Invoice, ParentChild, Payment, PaymentAllocation,
     ProgressLevel, StudentProgress, User, UserRole,
 )
@@ -108,6 +109,45 @@ def seed(db: Session, today: date | None = None, extra_families: bool = False) -
                name="Swimming beginners", min_age=5, max_age=12, capacity=8, days_of_week=[5, 6],
                start_time=time(7, 0), end_time=time(8, 0), venue="Swimming pool")
     db.add_all([fb, dn, sw])
+
+    # A second society, so society choice matters: Rahul coaches in both; Sneha runs art and chess there.
+    brigade = Community(name="Brigade Meadows", city="Bengaluru", pincode="560082")
+    whitefield = Community(name="Sobha Dream Acres", city="Bengaluru", pincode="560087")
+    db.add_all([brigade, whitefield] + [Community(name=n, city=c, pincode=p) for n, c, p in [
+        ("Amanora Park Town", "Pune", "411028"), ("Magarpatta City", "Pune", "411013"),
+        ("Kumar Primus", "Pune", "411045"), ("My Home Avatar", "Hyderabad", "500032"),
+        ("Aparna Sarovar", "Hyderabad", "500019"), ("Lodha Meridian", "Hyderabad", "500072")]])
+    db.flush()
+    rahul.communities.append(CoachCommunity(community_id=brigade.id, approval_status=CoachApproval.APPROVED))
+    sneha_u = _user(db, "sneha@demo.in", "Sneha Kapoor", Role.COACH, community=brigade, phone="9800000004")
+    sneha = _coach(db, sneha_u, "Sneha's Art & Chess Club", brigade, ["Sneha Kapoor"], "snehaart@okicici")
+    sneha.communities.append(CoachCommunity(community_id=community.id, approval_status=CoachApproval.APPROVED))
+    art, chess = Activity(name="Art", category="arts"), Activity(name="Chess", category="mind")
+    db.add_all([art, chess])
+    db.flush()
+    art_plan = FeePlan(coach_id=sneha.id, name="Monthly", plan_type=FeePlanType.MONTHLY, amount_paise=180000)
+    chess_plan = FeePlan(coach_id=sneha.id, name="8-class pack", plan_type=FeePlanType.PACKAGE, amount_paise=200000,
+                         classes_included=8)
+    db.add_all([art_plan, chess_plan])
+    db.flush()
+    sneha_batches = [
+        Batch(coach_id=sneha.id, community_id=community.id, activity_id=art.id, default_fee_plan_id=art_plan.id,
+              name="Sketch & paint (5-9)", min_age=5, max_age=9, capacity=12, days_of_week=[2],
+              start_time=time(16, 30), end_time=time(17, 30), venue="Clubhouse art room"),
+        Batch(coach_id=sneha.id, community_id=brigade.id, activity_id=chess.id, default_fee_plan_id=chess_plan.id,
+              name="Chess beginners (6-12)", min_age=6, max_age=12, capacity=10, days_of_week=[5],
+              start_time=time(10, 0), end_time=time(11, 0), venue="Brigade Meadows library"),
+        Batch(coach_id=sneha.id, community_id=brigade.id, activity_id=art.id, default_fee_plan_id=art_plan.id,
+              name="Weekend art club", min_age=6, max_age=12, capacity=15, days_of_week=[6],
+              start_time=time(11, 0), end_time=time(12, 30), venue="Brigade Meadows clubhouse"),
+    ]
+    db.add_all(sneha_batches)
+    db.flush()
+    for b in sneha_batches:  # upcoming schedule only
+        for k in range(28):
+            d = today + timedelta(days=k)
+            if d.weekday() in b.days_of_week:
+                db.add(ClassSession(batch_id=b.id, session_date=d, start_time=b.start_time, end_time=b.end_time))
     db.flush()
 
     aarav = Child(full_name="Aarav Sharma", date_of_birth=date(today.year - 8, 3, 14), school_grade="3")
@@ -137,7 +177,8 @@ def seed(db: Session, today: date | None = None, extra_families: bool = False) -
             (c, pn, b, pl, co, cu) for (c, pn), (b, pl, co, cu) in zip(EXTRA_FAMILIES, (
                 [(fb, fb_plan, rahul, rahul_u)] * 8 + [(dn, dn_plan, priya, priya_u)] * 4 + [(sw, sw_plan, meera, meera_u)] * 3))]:
             slug = parent_name.split()[0].lower()
-            parent = _user(db, f"{slug}@demo.in", parent_name, Role.PARENT, community=community)
+            parent = _user(db, f"{slug}@demo.in", parent_name, Role.PARENT, community=community,
+                           phone=f"98450{10000 + len(extras) * 37:05d}")
             kid = Child(full_name=child_name, date_of_birth=date(today.year - rnd.randint(6, 9), rnd.randint(1, 12), 10))
             db.add(kid)
             db.flush()
@@ -244,6 +285,12 @@ def seed(db: Session, today: date | None = None, extra_families: bool = False) -
                         score=78, skills_achieved=["Basic kicking"], skills_pending=["Freestyle breathing"],
                         coach_comment="Confident in deep water now.", next_assessment_on=today + timedelta(days=24),
                         recorded_by=meera_u.id),
+    ])
+    db.add_all([
+        CoachReview(coach_id=rahul.id, parent_id=puneet.id, rating=5, comment="Aarav loves the sessions. Very punctual."),
+        CoachReview(coach_id=rahul.id, parent_id=vikram.id, rating=4, comment="Good coaching; wish there were weekend batches."),
+        CoachReview(coach_id=meera.id, parent_id=puneet.id, rating=5, comment="Patient with beginners. Aarav is swimming confidently."),
+        CoachReview(coach_id=priya.id, parent_id=puneet.id, rating=4, comment=None),
     ])
     db.add_all([Counter(name=f"INV-{today.year}", value=next(n) - 1),
                 Counter(name=f"RCPT-{today.year}", value=next(rc) - 1)])

@@ -22,6 +22,8 @@ class InvoiceOut(BaseModel):
     enrollment_id: str
     child_id: str
     child_name: str | None = None
+    parent_name: str | None = None
+    parent_phone: str | None = None
     activity: str | None = None
     coach_id: str
     description: str

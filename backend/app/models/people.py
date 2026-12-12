@@ -17,6 +17,7 @@ class User(IdMixin, TimestampMixin, Base):
     full_name: Mapped[str] = mapped_column(String(120))
     password_hash: Mapped[str] = mapped_column(String(255))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    whatsapp_opt_in: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
 
     roles: Mapped[list["UserRole"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     coach_profile: Mapped["CoachProfile | None"] = relationship(back_populates="user", uselist=False)

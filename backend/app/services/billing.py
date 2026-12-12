@@ -7,7 +7,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import (
-    Activity, Batch, Child, CoachProfile, Enrollment, Invoice, Payment, PaymentAllocation, PaymentEvidence, User,
+    Activity, Batch, Child, CoachProfile, Enrollment, Invoice, ParentChild, Payment, PaymentAllocation, PaymentEvidence,
+    User,
 )
 from app.models.enums import InvoiceStatus, NotificationType, PaymentStatus
 from app.schemas.billing import AllocationIn, AllocationOut, InvoiceOut, PaymentOut, ReceiptOut
@@ -46,9 +47,12 @@ def invoice_out(db: Session, inv: Invoice, today: date | None = None) -> Invoice
     enr = db.get(Enrollment, inv.enrollment_id)
     activity = db.scalar(select(Activity.name).join(Batch, Batch.activity_id == Activity.id)
                          .where(Batch.id == enr.batch_id)) if enr else None
+    guardian = db.scalar(select(User).join(ParentChild, ParentChild.parent_id == User.id)
+                         .where(ParentChild.child_id == inv.child_id).order_by(ParentChild.is_primary.desc()))
     return InvoiceOut(
         id=inv.id, number=inv.number, enrollment_id=inv.enrollment_id, child_id=inv.child_id,
         child_name=child.full_name if child else None, activity=activity, coach_id=inv.coach_id,
+        parent_name=guardian.full_name if guardian else None, parent_phone=guardian.phone if guardian else None,
         description=inv.description, amount=to_rupees(inv.amount_paise), paid=to_rupees(paid),
         pending_verification=to_rupees(pending), balance=to_rupees(balance),
         classes_included=inv.classes_included, due_date=inv.due_date, status=inv.status,

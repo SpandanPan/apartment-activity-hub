@@ -13,6 +13,7 @@ class RegisterIn(BaseModel):
     phone: str | None = None
     roles: list[Role] = Field(default_factory=lambda: [Role.PARENT])
     community_id: str | None = None
+    whatsapp_opt_in: bool = True
 
 
 class LoginIn(BaseModel):
@@ -31,6 +32,7 @@ class UserOut(ORM):
     full_name: str
     phone: str | None
     roles: list[str] = []
+    whatsapp_opt_in: bool = True
 
 
 class CommunityIn(BaseModel):
@@ -45,9 +47,27 @@ class CommunityOut(ORM, CommunityIn):
 
 
 class MemberIn(BaseModel):
-    user_id: str
+    user_id: str | None = None
+    email: str | None = None
+    phone: str | None = None
+    full_name: str | None = Field(default=None, description="Needed to invite someone not yet on the app")
     unit_number: str | None = None
     role: Role | None = None
+
+
+class MeUpdate(BaseModel):
+    full_name: str | None = Field(default=None, min_length=1, max_length=120)
+    phone: str | None = None
+    whatsapp_opt_in: bool | None = None
+
+
+class CoachProfileUpdate(BaseModel):
+    display_name: str | None = None
+    bio: str | None = None
+    experience_years: int | None = None
+    qualifications: str | None = None
+    upi_payee_names: list[str] | None = None
+    upi_vpa: str | None = None
 
 
 class ChildIn(BaseModel):

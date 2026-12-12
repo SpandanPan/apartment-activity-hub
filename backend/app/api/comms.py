@@ -8,6 +8,8 @@ from app.models import Announcement, Batch, CoachProfile, Enrollment, Notificati
 from app.models.enums import EnrollmentStatus, NotificationType
 from app.schemas.comms import AnnouncementIn, AnnouncementOut, NotificationOut
 from app.services.common import guardian_ids, notify
+from app.services.messaging import flush
+from app.services.reminders import announcement_messages
 
 router = APIRouter(tags=["announcements & notifications"])
 ACTIVE = (EnrollmentStatus.ACTIVE, EnrollmentStatus.TRIAL)
@@ -28,7 +30,9 @@ def create_announcement(body: AnnouncementIn, db: DB, user: CurrentUser, coach: 
         recipients.update(guardian_ids(db, cid))
     notify(db, recipients, NotificationType.ANNOUNCEMENT, f"{coach.display_name}: {body.title}", body.body,
            {"announcement_id": a.id})
+    announcement_messages(db, recipients, coach.display_name, body.title, body.body, a.id)
     db.commit()
+    flush(db)
     return a
 
 
@@ -64,3 +68,13 @@ def mark_read(notification_id: str, db: DB, user: CurrentUser):
     n.is_read, n.read_at = True, datetime.now(timezone.utc)
     db.commit()
     return n
+
+
+@router.get("/me/whatsapp")
+def my_whatsapp(db: DB, user: CurrentUser, limit: int = 30):
+    """WhatsApp messages sent to me (in demo mode these never leave the server)."""
+    from app.models import OutboundMessage  # noqa: PLC0415
+
+    rows = db.scalars(select(OutboundMessage).where(OutboundMessage.user_id == user.id)
+                      .order_by(OutboundMessage.created_at.desc()).limit(min(limit, 100)))
+    return [{"kind": m.kind, "body": m.body, "status": m.status, "created_at": m.created_at, "error": m.error} for m in rows]

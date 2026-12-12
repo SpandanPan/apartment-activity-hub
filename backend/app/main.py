@@ -1,4 +1,6 @@
+import asyncio
 import logging
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -11,7 +13,30 @@ from app.config import get_settings
 logging.basicConfig(level=logging.INFO)
 settings = get_settings()
 
+async def _reminder_loop(minutes: int):
+    from app.database import SessionLocal
+    from app.services.reminders import run
+
+    while True:
+        await asyncio.sleep(minutes * 60)
+        try:
+            with SessionLocal() as db:
+                result = await asyncio.to_thread(run, db)
+            logging.getLogger("reminders").info("Reminder sweep: %s", result)
+        except Exception:  # noqa: BLE001 - keep the loop alive
+            logging.getLogger("reminders").exception("Reminder sweep failed")
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    task = asyncio.create_task(_reminder_loop(settings.reminder_interval_minutes)) if settings.reminder_interval_minutes > 0 else None
+    yield
+    if task:
+        task.cancel()
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title=settings.app_name,
     version="0.1.0",
     description=(
@@ -22,9 +47,15 @@ app = FastAPI(
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"])
 
-for r in (auth.router, admin.router, children.router, children.family, coaches.router, batches.router,
+for r in (batches.invites, auth.router, admin.router, children.router, children.family, coaches.router, batches.router,
           classes.router, payments.router, comms.router, ai.router):
     app.include_router(r, prefix=settings.api_prefix)
+
+
+@app.get(f"{settings.api_prefix}/meta", tags=["meta"])
+def meta():
+    """Public app settings the web app needs (support contact)."""
+    return {"support_email": settings.support_email, "app_name": settings.app_name}
 
 
 @app.get("/health", tags=["meta"])

@@ -117,3 +117,14 @@ def test_announcement_reaches_parents(client, ids, coach, other_parent):
                                                                 "title": "No class Friday", "body": "Diwali"})
     assert r.status_code == 201
     assert any(a["title"] == "No class Friday" for a in client.get(f"{API}/announcements", headers=other_parent).json())
+
+
+def test_family_dashboard_per_child_totals(client, ids, parent):
+    d = client.get(f"{API}/family/dashboard", headers=parent).json()
+    kids = {c["name"]: c for c in d["children"]}
+    aarav, diya = kids["Aarav Sharma"]["totals"], kids["Diya Sharma"]["totals"]
+    for k in ("attended_this_month", "remaining", "upcoming_7_days"):
+        assert aarav[k] + diya[k] == d["totals"][k]
+    assert float(aarav["pending_amount"]) == 4500 and float(diya["pending_amount"]) == 0
+    assert kids["Diya Sharma"]["next_due"] is None and kids["Aarav Sharma"]["next_due"]["child_name"] == "Aarav Sharma"
+    assert all("child_id" in u for u in d["upcoming_classes"])

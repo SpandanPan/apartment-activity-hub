@@ -23,6 +23,35 @@ classes, attendance, remaining sessions and dues.
 
 Explicitly **not** in this release (per the MVP scope): marketplace, ads, payment gateway, automated UPI verification, real-time chat, GPS, recommendation engine, AI performance scores.
 
+## Who does what
+
+| Role | Responsibilities |
+|---|---|
+| **Platform team** (`admin@demo.in`) | Create cities and societies, onboard each society's admin |
+| **Society admin** (`society@demo.in`) | Approve coaches and record ID / qualification / background checks separately, add residents and assign roles, associate existing coaches with the society, manage the activity list |
+| **Coach / trainer** | Own profile, batches, fees and packages, class schedule, students (invite parents by mobile), attendance, cancellations, announcements, payment confirmation |
+| **Parent** | Family profile, children, find classes and book trials, payments, rate their child's coaches |
+
+## MVP feature checklist (where to find it in the web app)
+
+**Parent**: register/login (role picker → Parent) · family profile (avatar, top right) · add children (Home → Add child) ·
+enrolled activities (Home) · class schedule (Home → Full schedule, cancellations shown) · attendance history and
+corrections (activity card → History) · remaining classes (Home) · payment history and pending payments (Payments) ·
+upload payment screenshot (Payments) · coach announcements (Home, Updates) · ask AI (Ask) · monthly AI summary
+(History → Monthly summary) · coach phone with Call / WhatsApp (activity cards, Find classes) · rate coaches 1–5
+(only parents whose child attends that coach) · browse all activities with timings and fees (Classes).
+
+**Coach**: register/login · coach profile with UPI details and verification status (avatar) · create activity and
+batches, fees and packages (Batches → New batch) · add students and parents (batch → Add student) · class schedule,
+extra / make-up classes, cancel with reason (batch → Upcoming classes) · mark attendance (Attendance) · pending
+payments and unpaid fees with WhatsApp reminders (Payments) · verify payment screenshots (Payments) · send
+announcements (Home or batch) · revenue and attendance reports (Home → Reports) · parent phone numbers (batch
+student list) · societies in any city (Batches → Societies) · AI assistant (Ask).
+
+**Society admin** (role picker → "Society admin? Sign in here"): society overview · approve or reject coaches with
+separate verification checks (Coaches) · add residents or coaches by mobile/email and assign roles (Residents,
+Coaches) · manage activities (Activities). Platform admin can also add societies.
+
 ## Run it locally (step by step)
 
 ### 1. Prerequisites
@@ -71,21 +100,95 @@ Wait for `Uvicorn running on http://127.0.0.1:8000`, then open:
 
 ### The web app (best for demos)
 
-On the login screen, tap a demo account. No password typing needed.
+The first screen asks **"I'm a parent"** or **"I'm a coach / trainer"**. Then sign in, create an
+account, or tap a demo account (no password typing needed).
 
-| Account | What to show |
-|---|---|
-| **Puneet Sharma** (parent) | **Home**: classes attended, remaining, dues, next payment. **Payments → Try a sample**: AI reads a UPI screenshot, matches it to the fee and sends it to the coach (or upload a real screenshot). **Ask**: questions in plain English. **Updates**: notifications. |
-| **Rahul Menon** (coach) | **Home**: students, revenue, dues, what needs attention. **Payments**: confirm the parent's payment and a receipt is issued. **Attendance**: mark everyone present, tap the exceptions, save. **Ask**: "Which parents haven't paid?", "Draft a payment reminder". |
+**Parents** (demo: Puneet Sharma)
 
-Suggested demo path: Puneet → Payments → Try a sample → Done → switch user (top-right icon) → Rahul →
-Payments → Confirm received → switch back to Puneet → Payments → View receipt.
+* **Sign up**: choose your **city** (Bengaluru, Pune, Hyderabad), then **your society** from that city, plus name, mobile and email. If a coach already added your child,
+  sign up with the same mobile or email and the child is already there.
+* **Home**: your children (tap to filter, **+ Add child**), classes attended and remaining, dues,
+  next payment, upcoming classes and coach announcements. The society name at the top switches society.
+* **Classes**: browse classes in your society by activity, see days, ages, fee and seats left, and
+  **Book a free trial** for a child. Join nearby societies to see their classes too.
+* **Payments**: **Try a sample** (or upload a real UPI screenshot). AI reads it, matches the fee
+  and sends it to the coach. Receipts once confirmed.
+* **Ask** and **Updates**: plain-English questions and notifications.
+
+**Coaches / trainers** (demo: Rahul Menon, Meera Rao, Sneha Kapoor)
+
+* **Sign up**: choose **city**, then the **society** where you'll run classes, plus your academy name; the society admin approves you.
+* **Batches → Societies**: request to run classes in more societies (any city). Each society's admin approves it.
+* **Batches**: **New batch** (society, activity, days, timings, ages, capacity, monthly fee or class
+  pack; the next 4 weeks of classes are scheduled automatically). Open a batch to **Add student**
+  by the parent's mobile or email, **Approve** trial requests, and **Request fee**.
+* **Attendance**: mark everyone present, tap the exceptions, save. **Payments**: confirm or reject
+  parent payments. **Ask**: "Which parents haven't paid?", "Draft a payment reminder".
+
+Suggested investor demo (5 minutes):
+
+1. Parent → Puneet → Home → Payments → **Try a sample** → Done.
+2. Sign out (top-right icon) → Coach → Rahul → Payments → **Confirm received** → Batches →
+   **New batch** → open it → **Add student**.
+3. Sign out → Parent → **Create an account** in Brigade Meadows → **Add child** → Classes →
+   **Book a free trial** for the Chess class.
+4. Sign out → Coach → Sneha → Batches → open Chess → **Approve**.
+
+Cities and societies in the demo: **Bengaluru** (Prestige Lakeside, Brigade Meadows, Sobha Dream Acres), **Pune** (Amanora Park Town, Magarpatta City, Kumar Primus), **Hyderabad** (My Home Avatar, Aparna Sarovar, Lodha Meridian). Classes are seeded in the Bengaluru societies.
 
 To start the demo fresh, stop the server and run `python -m app.seed --reset`
 (add `--small` for only the core families used in the tests).
 
 Reading real screenshots needs an OCR engine: `brew install tesseract && pip install -r requirements-ocr.txt`.
 Without it, use **Try a sample**.
+
+### After pulling new changes
+
+```bash
+cd backend && source .venv/bin/activate
+pip install -r requirements.txt     # new: segno (UPI QR codes)
+alembic upgrade head                # new tables: WhatsApp outbox, invite codes
+python -m app.seed --reset          # fresh demo data
+```
+
+### Newer features to show
+
+| Feature | Where | How it works |
+|---|---|---|
+| **Pay by UPI** | Parent → Home or Payments → *Pay by UPI* | Opens GPay / PhonePe / Paytm with the amount and the coach's UPI ID filled in; on a laptop it shows a QR code. The coach still confirms receipt. |
+| **"Aarav won't attend today"** | Parent → Home → *Full schedule* → *Won't attend* | Pick a reason; the coach is told in the app and on WhatsApp. The class isn't counted against the package; *Undo* reverses it. Coach attendance shows *Parent informed*. |
+| **Coach invite link** | Coach → Batches → a batch → *Invite parents* | Share the link in the class WhatsApp group. Parents tap it, sign up and are enrolled directly. |
+| **WhatsApp reminders** | Parent/coach Profile (on/off) · Admin Home → *WhatsApp reminders* → *Run now* | Every 15 minutes: class in the next 2 hours, fee due tomorrow, 3 days overdue, cancellations, announcements. Each one is sent once. |
+| **Hindi and ಕನ್ನಡ** | Login screen, Profile, Admin Home → *Language* | The app's labels switch language. Names, AI answers and data stay as entered. |
+| **Dark mode** | Login screen (◐) or Profile → *Appearance* | Remembered on that phone. |
+| **Help & FAQ** | **?** in the header, or Profile → *Help & FAQ* | Searchable questions for parents, coaches and admins. *Email us* opens an email to support with the user's account details filled in. |
+
+### WhatsApp: demo vs real sending
+
+By default `WHATSAPP_PROVIDER=log`: messages are only stored and shown in the admin's outbox, nothing is sent.
+To send for real you need a Meta WhatsApp Business (Cloud API) account with approved message templates, then in `backend/.env`:
+
+```
+WHATSAPP_PROVIDER=meta
+WHATSAPP_TOKEN=...
+WHATSAPP_PHONE_NUMBER_ID=...
+REMINDER_INTERVAL_MINUTES=15      # 0 turns the background sweep off
+```
+
+### Support email
+
+Set `SUPPORT_EMAIL=you@yourdomain.com` in `backend/.env`. The *Email us* button on the Help page uses it (default `support@example.com`).
+
+### Install it on a phone (no App Store)
+
+The web app is installable (a "PWA"): it gets a home-screen icon and opens full screen without a browser bar.
+
+1. Put it on an **HTTPS** address. For a demo, run the server and expose it with a tunnel, e.g.
+   `cloudflared tunnel --url http://localhost:8000` or `ngrok http 8000`. For longer use, deploy to Render, Railway or a small VM.
+2. On the iPhone, open that address in **Safari** → *Share* → **Add to Home Screen**.
+3. On Android, open it in Chrome → menu → **Install app**.
+
+A real `.ipa` needs an Apple Developer account (US$99/year) for TestFlight; a free Xcode build stops working after 7 days.
 
 ### 6. Log in to the API page (developers)
 
@@ -101,8 +204,9 @@ client fields blank, click **Authorize**, then **Close**.
 | `rahul@demo.in` | `password123` | Coach – Rahul Football Academy (monthly fee) |
 | `priya@demo.in` | `password123` | Coach – Priya Dance Studio (12-class pack) |
 | `meera@demo.in` | `password123` | Coach – Meera Swim School (pack + levels) |
-| `society@demo.in` | `password123` | Community admin |
-| `admin@demo.in` | `password123` | Platform admin |
+| `sneha@demo.in` | `password123` | Coach – Sneha's Art & Chess Club (Brigade Meadows + Prestige Lakeside) |
+| `society@demo.in` | `password123` | Society admin (Prestige Lakeside) – sign in via "Society admin? Sign in here" |
+| `admin@demo.in` | `password123` | Platform admin (all societies; can add societies) |
 
 These are demo accounts for a local database. Never reuse them anywhere real.
 
@@ -142,6 +246,7 @@ Log back in as Puneet and ask "What payments are pending?" again: the December f
 | `{"detail":"Not authenticated"}` | Log in via **Authorize** on `/docs` first. |
 | Login fails after pulling new changes | Demo users changed; run `python -m app.seed --reset`. |
 | `command not found: uvicorn` | Activate the venv: `source .venv/bin/activate`. |
+| Old screens after updating the app | The installed app caches files: reload the page (pull down on the phone) once. |
 | zsh `event not found` | zsh treats `!` specially; quote the argument or avoid `!` in commands. |
 
 Each new terminal needs `source .venv/bin/activate` before running anything.

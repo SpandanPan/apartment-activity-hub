@@ -74,10 +74,10 @@ def monthly_report(db: Session, child: Child, year: int, month: int, today: date
         if a["current_level"]:
             line += f"; current level {a['current_level']}"
         if a["next_assessment"]:
-            line += f"; next assessment {a['next_assessment']}"
+            line += f"; next assessment {date.fromisoformat(a['next_assessment']):%d %b}".replace(" 0", " ")
         parts.append(line + ".")
     if participation is not None:
-        parts.append(f"Overall participation {participation}%.")
+        parts.append(f"Overall participation {participation:g}%.")
     if dues:
         parts.append(f"Outstanding fees: ₹{sum(d.balance for d in dues):,.0f}.")
     template = " ".join(parts) if activities else f"No activity recorded for {first} in {label}."

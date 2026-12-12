@@ -204,3 +204,29 @@ def evidence_file(evidence_id: str, db: DB, user: CurrentUser):
     if not allowed:
         raise not_found("Evidence")
     return FileResponse(get_settings().storage_dir / ev.file_path, media_type=ev.content_type)
+
+
+@router.get("/invoices/{invoice_id}/pay")
+def upi_pay(invoice_id: str, db: DB, user: CurrentUser):
+    """UPI deep link (opens GPay/PhonePe/Paytm with amount filled in) plus a QR for desktop."""
+    import urllib.parse  # noqa: PLC0415
+
+    import segno  # noqa: PLC0415
+
+    inv = db.get(Invoice, invoice_id)
+    if not inv or not (is_guardian(db, user, inv.child_id) or
+                       db.get(CoachProfile, inv.coach_id).user_id == user.id):
+        raise not_found("Invoice")
+    coach = db.get(CoachProfile, inv.coach_id)
+    if not coach.upi_vpa:
+        raise HTTPException(409, f"{coach.display_name} hasn't added a UPI ID yet. Pay as usual and upload the screenshot.")
+    out = billing.invoice_out(db, inv)
+    if out.balance <= 0:
+        raise HTTPException(409, "Nothing left to pay on this fee")
+    child = out.child_name.split()[0] if out.child_name else ""
+    params = {"pa": coach.upi_vpa, "pn": coach.display_name, "am": f"{out.balance:.2f}", "cu": "INR",
+              "tn": f"{child} {out.description}"[:50]}
+    url = "upi://pay?" + urllib.parse.urlencode(params, quote_via=urllib.parse.quote)
+    qr = segno.make(url, error="m").svg_inline(scale=5, dark="#142019", light="#ffffff", border=2)
+    return {"upi_url": url, "qr_svg": qr, "payee": coach.display_name, "vpa": coach.upi_vpa,
+            "amount": out.balance, "note": params["tn"]}

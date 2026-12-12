@@ -6,6 +6,9 @@ import jwt
 from app.config import get_settings
 
 
+INVITED = "!invited"  # placeholder hash: account created by a coach, not yet claimed
+
+
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 

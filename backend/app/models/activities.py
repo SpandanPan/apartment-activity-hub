@@ -46,6 +46,7 @@ class Batch(IdMixin, TimestampMixin, Base):
     start_time: Mapped[time | None] = mapped_column(Time)
     end_time: Mapped[time | None] = mapped_column(Time)
     venue: Mapped[str | None] = mapped_column(String(120))
+    invite_code: Mapped[str | None] = mapped_column(String(16), unique=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
     activity: Mapped[Activity] = relationship()

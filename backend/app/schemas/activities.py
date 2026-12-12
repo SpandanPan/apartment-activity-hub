@@ -36,7 +36,8 @@ class FeePlanOut(BaseModel):
 
 class BatchIn(BaseModel):
     name: str
-    activity_id: str
+    activity_id: str | None = None
+    activity_name: str | None = Field(default=None, description="Used when activity_id is not given; created if new")
     community_id: str
     default_fee_plan_id: str | None = None
     facility_id: str | None = None
@@ -199,3 +200,53 @@ class ProgressOut(ORM):
     skills_pending: list[str]
     coach_comment: str | None
     next_assessment_on: date | None
+
+
+class JoinIn(BaseModel):
+    child_id: str
+    note: str | None = None
+
+
+class AddStudentIn(BaseModel):
+    """Coach adds a student they already teach (e.g. moving off WhatsApp)."""
+
+    child_name: str = Field(min_length=1, max_length=120)
+    date_of_birth: date | None = None
+    parent_name: str = Field(min_length=1, max_length=120)
+    parent_email: str | None = None
+    parent_phone: str | None = None
+    status: EnrollmentStatus = EnrollmentStatus.ACTIVE
+    fee_plan_id: str | None = None
+
+
+class AddStudentOut(BaseModel):
+    enrollment_id: str
+    child_id: str
+    parent_id: str
+    parent_invited: bool
+    message: str
+
+
+class DiscoverOut(BaseModel):
+    id: str
+    name: str
+    activity: str
+    category: str
+    coach: str
+    coach_id: str
+    coach_phone: str | None = None
+    coach_rating: float | None = None
+    coach_rating_count: int = 0
+    community: str
+    level: str | None
+    min_age: int | None
+    max_age: int | None
+    days_of_week: list[int]
+    start_time: time | None
+    end_time: time | None
+    venue: str | None
+    fee: Decimal | None
+    fee_type: str | None
+    classes_included: int | None
+    seats_left: int | None
+    enrolled_children: list[dict]
