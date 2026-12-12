@@ -14,6 +14,7 @@ Logins (password: password123):
 """
 
 import argparse
+import random
 from datetime import date, datetime, time, timedelta, timezone
 
 from sqlalchemy.orm import Session
@@ -30,6 +31,13 @@ from app.models.enums import (
 )
 
 PW = "password123"
+EXTRA_FAMILIES = [
+    ("Rohan Gupta", "Anjali Gupta"), ("Ishaan Verma", "Karan Verma"), ("Myra Kapoor", "Neha Kapoor"),
+    ("Arjun Pillai", "Suresh Pillai"), ("Vihaan Joshi", "Pooja Joshi"), ("Zoya Khan", "Imran Khan"),
+    ("Reyansh Bose", "Ritu Bose"), ("Ira Nair", "Deepa Nair"), ("Anika Rao", "Sanjay Rao"),
+    ("Kiara Mehta", "Priyanka Mehta"), ("Sara Thomas", "Joseph Thomas"), ("Aadhya Iyer", "Lakshmi Iyer"),
+    ("Dev Malhotra", "Rajiv Malhotra"), ("Tara Sen", "Moumita Sen"), ("Kabir Das", "Arnab Das"),
+]
 _PW_HASH: str | None = None
 
 
@@ -56,7 +64,7 @@ def _coach(db, user, name, community, payee_names, vpa, bg=VerificationStatus.NO
     return c
 
 
-def seed(db: Session, today: date | None = None) -> dict:
+def seed(db: Session, today: date | None = None, extra_families: bool = False) -> dict:
     today = today or date.today()
     now = datetime.now(timezone.utc)
     community = Community(name="Prestige Lakeside", city="Bengaluru", pincode="560066")
@@ -122,6 +130,24 @@ def seed(db: Session, today: date | None = None) -> dict:
     pattern = {e_aarav_fb.id: "PPAPPPPEPP", e_kabir_fb.id: "PAPAAAPPPA", e_aarav_sw.id: "PPPPAPPP",
                e_diya_dn.id: "PPPPPPAPPP"}
     enr_by_batch = {fb.id: [e_aarav_fb, e_kabir_fb], sw.id: [e_aarav_sw], dn.id: [e_diya_dn]}
+    extras = []  # (enrollment, parent, coach, coach_user, plan) for the richer investor demo
+    if extra_families:
+        rnd = random.Random(7)
+        for child_name, parent_name, batch, plan, coach, coach_u in [
+            (c, pn, b, pl, co, cu) for (c, pn), (b, pl, co, cu) in zip(EXTRA_FAMILIES, (
+                [(fb, fb_plan, rahul, rahul_u)] * 8 + [(dn, dn_plan, priya, priya_u)] * 4 + [(sw, sw_plan, meera, meera_u)] * 3))]:
+            slug = parent_name.split()[0].lower()
+            parent = _user(db, f"{slug}@demo.in", parent_name, Role.PARENT, community=community)
+            kid = Child(full_name=child_name, date_of_birth=date(today.year - rnd.randint(6, 9), rnd.randint(1, 12), 10))
+            db.add(kid)
+            db.flush()
+            db.add(ParentChild(parent_id=parent.id, child_id=kid.id))
+            e = Enrollment(child_id=kid.id, batch_id=batch.id, fee_plan_id=plan.id, start_date=start)
+            db.add(e)
+            db.flush()
+            pattern[e.id] = "".join(rnd.choice("PPPPPPPAE") for _ in range(10))
+            enr_by_batch[batch.id].append(e)
+            extras.append((e, parent, coach, coach_u, plan))
     counters = {k: 0 for k in pattern}
     coach_user = {fb.id: rahul_u.id, dn.id: priya_u.id, sw.id: meera_u.id}
     cancelled_one = False
@@ -149,7 +175,7 @@ def seed(db: Session, today: date | None = None) -> dict:
 
     # Billing: last month's football fee paid, this month's pending; packages.
     last_m, this_m = start, today.replace(day=1)
-    n = iter(range(1, 100))
+    n = iter(range(1, 500))
 
     def inv(enr, coach, user, desc, amount, due, classes=None, ps=None, pe=None):
         i = Invoice(number=f"INV-{today.year}-{next(n):06d}", enrollment_id=enr.id, child_id=enr.child_id,
@@ -172,7 +198,7 @@ def seed(db: Session, today: date | None = None) -> dict:
     i6 = inv(e_aarav_sw, meera, meera_u, "10-class swim pack", 250000, start + timedelta(days=3), classes=10)
     inv(e_aarav_sw, meera, meera_u, "10-class swim pack (renewal)", 250000, today + timedelta(days=7), classes=10)
 
-    rc = iter(range(1, 100))
+    rc = iter(range(1, 500))
 
     def pay(coach, payer, amount, ref, on, allocs, status=PaymentStatus.VERIFIED, verifier=None):
         p = Payment(coach_id=coach.id, payer_id=payer.id, amount_paise=amount, reference=ref, paid_on=on,
@@ -186,6 +212,24 @@ def seed(db: Session, today: date | None = None) -> dict:
     pay(rahul, vikram, 100000, "434512340002", last_m + timedelta(days=6), [(i3, 100000)], verifier=rahul_u)  # partial
     pay(priya, puneet, 240000, "434512340003", start + timedelta(days=1), [(i5, 240000)], verifier=priya_u)
     pay(meera, puneet, 250000, "434512340004", start + timedelta(days=1), [(i6, 250000)], verifier=meera_u)
+
+    # Extra families: last month paid, this month mostly paid, a few pending.
+    for idx, (e, parent, coach, coach_u, plan) in enumerate(extras):
+        if plan.plan_type == FeePlanType.MONTHLY:
+            a = inv(e, coach, coach_u, f"{last_m:%B %Y} fee", plan.amount_paise, last_m + timedelta(days=4),
+                    ps=last_m, pe=this_m - timedelta(days=1))
+            pay(coach, parent, plan.amount_paise, f"4345{70000000 + idx * 2:08d}", last_m + timedelta(days=3),
+                [(a, plan.amount_paise)], verifier=coach_u)
+            b = inv(e, coach, coach_u, f"{this_m:%B %Y} fee", plan.amount_paise, this_m + timedelta(days=4),
+                    ps=this_m, pe=nxt_m - timedelta(days=1))
+            if idx % 3 != 2:
+                pay(coach, parent, plan.amount_paise, f"4345{70000001 + idx * 2:08d}", this_m + timedelta(days=2),
+                    [(b, plan.amount_paise)], verifier=coach_u)
+        else:
+            a = inv(e, coach, coach_u, plan.name, plan.amount_paise, start + timedelta(days=3),
+                    classes=plan.classes_included)
+            pay(coach, parent, plan.amount_paise, f"4345{80000000 + idx:08d}", start + timedelta(days=2),
+                [(a, plan.amount_paise)], verifier=coach_u)
 
     # Swimming progress ladder.
     levels = [ProgressLevel(coach_id=meera.id, activity_id=swimming.id, rank=r, name=nm, skill=sk) for r, nm, sk in [
@@ -213,6 +257,7 @@ def seed(db: Session, today: date | None = None) -> dict:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--reset", action="store_true")
+    ap.add_argument("--small", action="store_true", help="only the core demo families (as in the tests)")
     args = ap.parse_args()
     import app.models  # noqa: F401
 
@@ -223,7 +268,7 @@ def main():
         if db.query(User).first():
             print("Database already has data; use --reset to start over.")
             return
-        ids = seed(db)
+        ids = seed(db, extra_families=not args.small)
     print("Seeded demo data:", ids)
     print(__doc__.split("Logins")[1])
 

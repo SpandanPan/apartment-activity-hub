@@ -1,7 +1,9 @@
 import logging
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.api import admin, ai, auth, batches, children, classes, coaches, comms, payments
 from app.config import get_settings
@@ -31,3 +33,9 @@ def health():
     from app.ai.ocr import get_ocr_engine
 
     return {"status": "ok", "ocr_engine": get_ocr_engine().name, "llm_enabled": llm_enabled()}
+
+
+# Demo web app (parent + coach). Mounted last so /api, /docs and /health win.
+FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
+if FRONTEND_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")

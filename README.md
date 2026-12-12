@@ -65,14 +65,31 @@ uvicorn app.main:app --reload
 
 Wait for `Uvicorn running on http://127.0.0.1:8000`, then open:
 
-* **http://localhost:8000/docs** — interactive API (Swagger)
+* **http://localhost:8000** — the web app (parent and coach). Pick a demo account on the first screen.
+* http://localhost:8000/docs — interactive API (Swagger), for developers
 * http://localhost:8000/health — quick check
 
-The bare address `http://localhost:8000/` shows `{"detail":"Not Found"}`; that's expected, use `/docs`.
+### The web app (best for demos)
 
-### 6. Log in
+On the login screen, tap a demo account. No password typing needed.
 
-On `/docs`, click **Authorize** (top right), enter a username and password from the table, leave the
+| Account | What to show |
+|---|---|
+| **Puneet Sharma** (parent) | **Home**: classes attended, remaining, dues, next payment. **Payments → Try a sample**: AI reads a UPI screenshot, matches it to the fee and sends it to the coach (or upload a real screenshot). **Ask**: questions in plain English. **Updates**: notifications. |
+| **Rahul Menon** (coach) | **Home**: students, revenue, dues, what needs attention. **Payments**: confirm the parent's payment and a receipt is issued. **Attendance**: mark everyone present, tap the exceptions, save. **Ask**: "Which parents haven't paid?", "Draft a payment reminder". |
+
+Suggested demo path: Puneet → Payments → Try a sample → Done → switch user (top-right icon) → Rahul →
+Payments → Confirm received → switch back to Puneet → Payments → View receipt.
+
+To start the demo fresh, stop the server and run `python -m app.seed --reset`
+(add `--small` for only the core families used in the tests).
+
+Reading real screenshots needs an OCR engine: `brew install tesseract && pip install -r requirements-ocr.txt`.
+Without it, use **Try a sample**.
+
+### 6. Log in to the API page (developers)
+
+For the API page: on `/docs`, click **Authorize** (top right), enter a username and password from the table, leave the
 client fields blank, click **Authorize**, then **Close**.
 
 ### Demo logins (sample data only)
@@ -122,7 +139,6 @@ Log back in as Puneet and ask "What payments are pending?" again: the December f
 | Problem | Fix |
 |---|---|
 | `TypeError: unsupported operand type(s) for \|` | The venv uses Python 3.9. `deactivate; rm -rf .venv` and redo step 3 with `python3.12`. |
-| `{"detail":"Not Found"}` in the browser | Open `/docs`, not the bare address. |
 | `{"detail":"Not authenticated"}` | Log in via **Authorize** on `/docs` first. |
 | Login fails after pulling new changes | Demo users changed; run `python -m app.seed --reset`. |
 | `command not found: uvicorn` | Activate the venv: `source .venv/bin/activate`. |
@@ -196,13 +212,14 @@ backend/
     core/       security (bcrypt/JWT), permissions (row-level checks)
   alembic/      migrations (initial schema)
   tests/
+frontend/       demo web app for parents and coaches (plain HTML/JS, served by FastAPI at /)
 storage/        uploaded screenshots, reports, SQLite db (git-ignored)
 docs/PRODUCT_DECISIONS.md
 ```
 
 ## Next steps
 
-* React + TypeScript parent and coach apps against this API.
+* Production mobile apps (React Native / Flutter) on this API; the `frontend/` web app is a demo client.
 * WhatsApp chat import into a review queue (Release 2).
 * Scheduled jobs for due-date reminders and monthly reports.
 * Pilot: one apartment, 3 coaches, 15–20 parents, 3–4 weeks; track attendance-update rate and

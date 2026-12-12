@@ -73,6 +73,7 @@ class PaymentOut(BaseModel):
     id: str
     coach_id: str
     payer_id: str | None
+    payer_name: str | None = None
     amount: Decimal
     method: str
     reference: str | None

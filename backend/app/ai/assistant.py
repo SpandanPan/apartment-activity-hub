@@ -60,6 +60,18 @@ PARENT_INTENTS = [
 ]
 
 
+def _d(iso: str) -> str:
+    """'2026-12-15' -> '15 Dec'."""
+    try:
+        return date.fromisoformat(iso).strftime("%d %b").lstrip("0")
+    except (TypeError, ValueError):
+        return str(iso)
+
+
+def _pct(v) -> str:
+    return f"{v:g}%" if v is not None else ""
+
+
 def _parent_intent(q: str) -> str:
     for intent, words in PARENT_INTENTS:
         if _has(q, *words):
@@ -74,7 +86,7 @@ def _fmt_parent(intent: str, data: dict, period: Period) -> str:
             return f"No enrolled activities found for {period.label}."
         parts = []
         for r in rows:
-            pct = f", {r['attendance_pct']}% attendance" if r["attendance_pct"] is not None else ""
+            pct = f", {_pct(r['attendance_pct'])} attendance" if r["attendance_pct"] is not None else ""
             extra = f"; {r['cancelled']} cancelled by coach" if r["cancelled"] else ""
             extra += f"; {r['unmarked']} not yet marked" if r["unmarked"] else ""
             parts.append(f"{r['child']} attended {r['present']} of {r['conducted']} conducted {r['activity']} "
@@ -90,7 +102,7 @@ def _fmt_parent(intent: str, data: dict, period: Period) -> str:
     if intent == "pending_payments":
         if not rows:
             return "Nothing is pending. All fees are paid."
-        lines = [f"₹{r['balance']:,.0f} for {r['child']}'s {r['description']} (due {r['due_date']}"
+        lines = [f"₹{r['balance']:,.0f} for {r['child']}'s {r['description']} (due {_d(r['due_date'])}"
                  + (", overdue" if r["overdue"] else "")
                  + (f", ₹{r['awaiting_coach_confirmation']:,.0f} awaiting coach confirmation" if r["awaiting_coach_confirmation"] else "")
                  + ")" for r in rows]
@@ -99,8 +111,8 @@ def _fmt_parent(intent: str, data: dict, period: Period) -> str:
         if not rows:
             return "No upcoming classes are scheduled."
         r = rows[0]
-        more = f" After that: " + "; ".join(f"{x['child']} {x['activity']} on {x['date']}" for x in rows[1:4]) if len(rows) > 1 else ""
-        return (f"Next: {r['child']}'s {r['activity']} class on {r['date']}"
+        more = f" After that: " + "; ".join(f"{x['child']} {x['activity']} on {_d(x['date'])}" for x in rows[1:4]) + "." if len(rows) > 1 else ""
+        return (f"Next: {r['child']}'s {r['activity']} class on {_d(r['date'])}"
                 + (f" at {r['start_time']}" if r["start_time"] else "")
                 + (f" ({r['venue']})" if r.get("venue") else "") + "." + more)
     if intent == "spending":
@@ -112,7 +124,7 @@ def _fmt_parent(intent: str, data: dict, period: Period) -> str:
         if not rows:
             return f"No classes were cancelled in {period.label}."
         return f"{len(rows)} class(es) cancelled in {period.label}: " + "; ".join(
-            f"{r['activity']} on {r['date']}" + (f" ({r['reason']})" if r["reason"] else "") for r in rows) + "."
+            f"{r['activity']} on {_d(r['date'])}" + (f" ({r['reason']})" if r["reason"] else "") for r in rows) + "."
     if intent == "progress":
         if not rows:
             return f"No progress assessments recorded for {period.label}."
@@ -120,10 +132,10 @@ def _fmt_parent(intent: str, data: dict, period: Period) -> str:
         for r in rows:
             latest[(r["child"], r["activity"])] = r
         return " ".join(
-            f"{r['child']} – {r['activity']}: {r['level'] or 'assessed'} on {r['date']}"
+            f"{r['child']} – {r['activity']}: {r['level'] or 'assessed'} on {_d(r['date'])}"
             + (f", score {r['score']}" if r["score"] is not None else "")
             + (f". Working on: {', '.join(r['skills_pending'])}" if r["skills_pending"] else "")
-            + (f". Next assessment {r['next_assessment']}" if r["next_assessment"] else "") + "."
+            + (f". Next assessment {_d(r['next_assessment'])}" if r["next_assessment"] else "") + "."
             for r in latest.values())
     return json.dumps(data)
 
@@ -217,7 +229,7 @@ def ask_coach(db: Session, user: User, coach: CoachProfile, question: str, today
         text = (f"{period.label.capitalize()}: {data['sessions_conducted']} sessions conducted, "
                 f"{data['unique_students_present']} students attended at least once, "
                 f"{data['present_marks']} of {data['attendance_marks']} marks present"
-                + (f" ({data['attendance_pct']}%)" if data["attendance_pct"] is not None else "")
+                + (f" ({_pct(data['attendance_pct'])})" if data["attendance_pct"] is not None else "")
                 + (f". {data['sessions_unmarked']} past session(s) still need attendance." if data["sessions_unmarked"] else "."))
     elif intent == "absence_streaks":
         m = re.search(r"(\d+|two|three|four|five)\s+(?:consecutive|classes|sessions|in a row)", q)

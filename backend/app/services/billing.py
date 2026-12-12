@@ -62,8 +62,9 @@ def payment_out(db: Session, p: Payment) -> PaymentOut:
         inv = db.get(Invoice, a.invoice_id)
         allocs.append(AllocationOut(invoice_id=inv.id, invoice_number=inv.number,
                                     description=inv.description, amount=to_rupees(a.amount_paise)))
+    payer = db.get(User, p.payer_id) if p.payer_id else None
     return PaymentOut(
-        id=p.id, coach_id=p.coach_id, payer_id=p.payer_id, amount=to_rupees(p.amount_paise), method=p.method,
+        id=p.id, coach_id=p.coach_id, payer_id=p.payer_id, payer_name=payer.full_name if payer else None, amount=to_rupees(p.amount_paise), method=p.method,
         reference=p.reference, paid_on=p.paid_on, status=p.status, receipt_number=p.receipt_number,
         verified_at=p.verified_at, rejection_reason=p.rejection_reason, allocations=allocs,
         evidence_ids=[e.id for e in p.evidence], note=p.note,
