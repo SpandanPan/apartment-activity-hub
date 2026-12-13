@@ -887,7 +887,7 @@ function coachPending(msg) {
       <span class="ico" style="background:var(--amber-bg);width:56px;height:56px;border-radius:18px">${icon('clock', 28, '#9A3412')}</span>
       <b>Waiting for society approval</b>
       <span class="small muted">${esc(msg.includes('approval') ? 'Your society admin will verify you before you can create batches and take bookings.' : msg)}</span>
-      <span class="xs muted">Demo tip: approve coaches from the API page (/docs) as society@demo.in.</span>
+      <span class="xs muted">You can set up your profile meanwhile. We will let you know on WhatsApp once you are approved.</span>
     </div></div></div>`;
   bindHeader();
 }
@@ -1239,7 +1239,7 @@ async function coachPayments() {
   api('/invoices?open_only=true').then((inv) => {
     const box = document.getElementById('unpaidBox'); if (!box) return;
     const open = inv.filter((i) => Number(i.balance) > Number(i.pending_verification)).sort((a, b) => a.due_date.localeCompare(b.due_date));
-    document.getElementById('unpaidTotal').textContent = open.length ? inr(open.reduce((s2, i) => s2 + Number(i.balance), 0)) : '';
+    const tot = document.getElementById('unpaidTotal'); if (tot) tot.textContent = open.length ? inr(open.reduce((s2, i) => s2 + Number(i.balance), 0)) : '';
     box.innerHTML = open.map((i) => `<div class="card stack">
       <div class="row"><div><b class="small">${esc(i.child_name)}</b><div class="xs muted">${esc(i.description)} · due ${fmtDate(i.due_date)}${i.parent_name ? ' · ' + esc(i.parent_name) : ''}</div></div>
         <div style="text-align:right"><b>${inr(i.balance)}</b><div>${i.is_overdue ? '<span class="pill r">Overdue</span>' : '<span class="pill a">Due</span>'}</div></div></div>
@@ -1686,7 +1686,7 @@ async function adminHome() {
       <span class="xs muted" style="display:block;margin-top:4px">${esc(m.body.slice(0, 120))}${m.body.length > 120 ? '…' : ''}</span></span></div>`).join('') || '<div class="empty">Nothing sent yet. Tap Run now.</div>';
   };
   loadOutbox();
-  app.querySelector('#runRem').onclick = async () => { const r = await api('/admin/reminders/run', { method: 'POST' }); toast(`${r.sent} message(s) sent`); loadOutbox(); };
+  app.querySelector('#runRem').onclick = async () => { const r = await api('/admin/reminders/run', { method: 'POST' }); toast(r.sent ? `${r.sent} ${r.sent === 1 ? 'message' : 'messages'} sent` : 'Nothing new to send right now'); loadOutbox(); };
   app.querySelectorAll('[data-coach]').forEach((b) => b.onclick = () => coachApprovalSheet(ctx, coaches.find((c) => c.id === b.dataset.coach), adminHome));
   const ns = app.querySelector('#newSoc');
   if (ns) ns.onclick = () => sheet(`${sheetHead('Add a society', 'Residents and coaches can then choose it when they sign up.')}

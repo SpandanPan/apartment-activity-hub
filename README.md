@@ -23,6 +23,58 @@ classes, attendance, remaining sessions and dues.
 
 Explicitly **not** in this release (per the MVP scope): marketplace, ads, payment gateway, automated UPI verification, real-time chat, GPS, recommendation engine, AI performance scores.
 
+## Screens
+
+Taken from the demo data at iPhone size (`python -m app.seed --reset`). Tap any image to see it full size.
+
+### Sign in (mobile number + OTP)
+
+<table>
+<tr><td align="center" valign="top" width="25%"><a href="docs/screenshots/01-welcome.jpg"><img src="docs/screenshots/01-welcome.jpg" width="200" alt="Welcome: choose parent or coach"></a><br><sub>Welcome: choose parent or coach</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/02-sign-in-mobile.jpg"><img src="docs/screenshots/02-sign-in-mobile.jpg" width="200" alt="Sign in with mobile number"></a><br><sub>Sign in with mobile number</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/03-otp.jpg"><img src="docs/screenshots/03-otp.jpg" width="200" alt="Enter the OTP (demo shows the code)"></a><br><sub>Enter the OTP (demo shows the code)</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/04-sign-up.jpg"><img src="docs/screenshots/04-sign-up.jpg" width="200" alt="New parent: city, society, name"></a><br><sub>New parent: city, society, name</sub></td></tr>
+</table>
+
+### Parent
+
+<table>
+<tr><td align="center" valign="top" width="25%"><a href="docs/screenshots/10-parent-home.jpg"><img src="docs/screenshots/10-parent-home.jpg" width="200" alt="Parent home: per-child summary and next fee"></a><br><sub>Parent home: per-child summary and next fee</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/11-parent-home-child.jpg"><img src="docs/screenshots/11-parent-home-child.jpg" width="200" alt="Home filtered to one child"></a><br><sub>Home filtered to one child</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/12-parent-classes.jpg"><img src="docs/screenshots/12-parent-classes.jpg" width="200" alt="Classes in the society: timing, fee, rating"></a><br><sub>Classes in the society: timing, fee, rating</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/13-parent-payments.jpg"><img src="docs/screenshots/13-parent-payments.jpg" width="200" alt="Payments: dues, Pay by UPI, upload proof"></a><br><sub>Payments: dues, Pay by UPI, upload proof</sub></td></tr>
+<tr><td align="center" valign="top" width="25%"><a href="docs/screenshots/14-parent-pay-upi.jpg"><img src="docs/screenshots/14-parent-pay-upi.jpg" width="200" alt="Pay by UPI (QR on a laptop)"></a><br><sub>Pay by UPI (QR on a laptop)</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/15-parent-screenshot-read.jpg"><img src="docs/screenshots/15-parent-screenshot-read.jpg" width="200" alt="AI reads the payment screenshot"></a><br><sub>AI reads the payment screenshot</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/16-parent-wont-attend.jpg"><img src="docs/screenshots/16-parent-wont-attend.jpg" width="200" alt="Tell the coach: won't attend today"></a><br><sub>Tell the coach: won't attend today</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/17-parent-schedule.jpg"><img src="docs/screenshots/17-parent-schedule.jpg" width="200" alt="Schedule with the absence noted"></a><br><sub>Schedule with the absence noted</sub></td></tr>
+<tr><td align="center" valign="top" width="25%"><a href="docs/screenshots/18-parent-ask.jpg"><img src="docs/screenshots/18-parent-ask.jpg" width="200" alt="Ask the assistant"></a><br><sub>Ask the assistant</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/19-parent-updates.jpg"><img src="docs/screenshots/19-parent-updates.jpg" width="200" alt="Updates: announcements, receipts, reminders"></a><br><sub>Updates: announcements, receipts, reminders</sub></td></tr>
+</table>
+
+### Child profile
+
+<table>
+<tr><td align="center" valign="top" width="25%"><a href="docs/screenshots/20-child-attendance.jpg"><img src="docs/screenshots/20-child-attendance.jpg" width="200" alt="Child: attendance history"></a><br><sub>Child: attendance history</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/21-child-progress.jpg"><img src="docs/screenshots/21-child-progress.jpg" width="200" alt="Child: level and skills"></a><br><sub>Child: level and skills</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/22-child-monthly-summary.jpg"><img src="docs/screenshots/22-child-monthly-summary.jpg" width="200" alt="Child: AI monthly summary"></a><br><sub>Child: AI monthly summary</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/23-parent-profile.jpg"><img src="docs/screenshots/23-parent-profile.jpg" width="200" alt="Profile: children, guardians, societies"></a><br><sub>Profile: children, guardians, societies</sub></td></tr>
+</table>
+
+### Settings, help, dark mode and languages
+
+<table>
+<tr><td align="center" valign="top" width="25%"><a href="docs/screenshots/24-settings.jpg"><img src="docs/screenshots/24-settings.jpg" width="200" alt="Settings: WhatsApp, language, theme, help"></a><br><sub>Settings: WhatsApp, language, theme, help</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/25-help-faq.jpg"><img src="docs/screenshots/25-help-faq.jpg" width="200" alt="Help & FAQ with email support"></a><br><sub>Help & FAQ with email support</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/26-dark-mode.jpg"><img src="docs/screenshots/26-dark-mode.jpg" width="200" alt="Dark mode"></a><br><sub>Dark mode</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/27-hindi.jpg"><img src="docs/screenshots/27-hindi.jpg" width="200" alt="Hindi"></a><br><sub>Hindi</sub></td></tr>
+<tr><td align="center" valign="top" width="25%"><a href="docs/screenshots/28-kannada.jpg"><img src="docs/screenshots/28-kannada.jpg" width="200" alt="Kannada"></a><br><sub>Kannada</sub></td></tr>
+</table>
+
+### Coach
+
+<table>
+<tr><td align="center" valign="top" width="25%"><a href="docs/screenshots/30-coach-pending.jpg"><img src="docs/screenshots/30-coach-pending.jpg" width="200" alt="New coach waiting for approval"></a><br><sub>New coach waiting for approval</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/31-coach-home.jpg"><img src="docs/screenshots/31-coach-home.jpg" width="200" alt="Coach home: today's classes, money to confirm"></a><br><sub>Coach home: today's classes, money to confirm</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/32-coach-batches.jpg"><img src="docs/screenshots/32-coach-batches.jpg" width="200" alt="Batches across societies"></a><br><sub>Batches across societies</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/33-coach-batch.jpg"><img src="docs/screenshots/33-coach-batch.jpg" width="200" alt="Batch: students, contacts, schedule"></a><br><sub>Batch: students, contacts, schedule</sub></td></tr>
+<tr><td align="center" valign="top" width="25%"><a href="docs/screenshots/34-coach-invite.jpg"><img src="docs/screenshots/34-coach-invite.jpg" width="200" alt="Invite parents with a WhatsApp link"></a><br><sub>Invite parents with a WhatsApp link</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/35-coach-new-batch.jpg"><img src="docs/screenshots/35-coach-new-batch.jpg" width="200" alt="Create a batch"></a><br><sub>Create a batch</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/36-coach-attendance.jpg"><img src="docs/screenshots/36-coach-attendance.jpg" width="200" alt="One-tap attendance"></a><br><sub>One-tap attendance</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/37-coach-payments.jpg"><img src="docs/screenshots/37-coach-payments.jpg" width="200" alt="Confirm payments; remind unpaid"></a><br><sub>Confirm payments; remind unpaid</sub></td></tr>
+<tr><td align="center" valign="top" width="25%"><a href="docs/screenshots/38-coach-reports.jpg"><img src="docs/screenshots/38-coach-reports.jpg" width="200" alt="Reports: money and attendance"></a><br><sub>Reports: money and attendance</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/39-coach-profile.jpg"><img src="docs/screenshots/39-coach-profile.jpg" width="200" alt="Coach profile, UPI ID, verification"></a><br><sub>Coach profile, UPI ID, verification</sub></td></tr>
+</table>
+
+### Society admin
+
+<table>
+<tr><td align="center" valign="top" width="25%"><a href="docs/screenshots/40-admin-home.jpg"><img src="docs/screenshots/40-admin-home.jpg" width="200" alt="Society admin: overview"></a><br><sub>Society admin: overview</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/41-admin-coaches.jpg"><img src="docs/screenshots/41-admin-coaches.jpg" width="200" alt="Coaches in the society"></a><br><sub>Coaches in the society</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/42-admin-approve.jpg"><img src="docs/screenshots/42-admin-approve.jpg" width="200" alt="Verify and approve a coach"></a><br><sub>Verify and approve a coach</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/43-admin-residents.jpg"><img src="docs/screenshots/43-admin-residents.jpg" width="200" alt="Residents"></a><br><sub>Residents</sub></td></tr>
+<tr><td align="center" valign="top" width="25%"><a href="docs/screenshots/44-admin-activities.jpg"><img src="docs/screenshots/44-admin-activities.jpg" width="200" alt="Activities in the society"></a><br><sub>Activities in the society</sub></td><td align="center" valign="top" width="25%"><a href="docs/screenshots/45-admin-whatsapp.jpg"><img src="docs/screenshots/45-admin-whatsapp.jpg" width="200" alt="WhatsApp reminders outbox"></a><br><sub>WhatsApp reminders outbox</sub></td></tr>
+</table>
+
+### Invite link
+
+<table>
+<tr><td align="center" valign="top" width="25%"><a href="docs/screenshots/46-invite-join.jpg"><img src="docs/screenshots/46-invite-join.jpg" width="200" alt="What a parent sees from the invite link"></a><br><sub>What a parent sees from the invite link</sub></td></tr>
+</table>
+
 ## Who does what
 
 | Role | Responsibilities |
